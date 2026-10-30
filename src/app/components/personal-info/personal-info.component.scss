@@ -4,9 +4,12 @@
 // Without it (reduced motion) the resting scene is shown as a still.
 
 :host{
-    --sky: #ffd707;
-    --ink: #1d1a1a;
-    --ink-soft: #4a3a05;
+    // Daytime sky: blue overhead, paling toward the horizon (see #haze).
+    --sky: #8ecdf0;
+    --horizon: #e6f5fc;
+    --ink: #10243a;
+    // 5.3:1 on the sky at its darkest.
+    --ink-soft: #2e4a62;
     // Deep enough for white body text (about 5:1).
     --front-hill: #11804a;
     --back-hill: #5ec68e;
@@ -26,6 +29,12 @@
     position: absolute;
     inset: 0;
     pointer-events: none;
+}
+
+#haze{
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, var(--horizon) 8%, rgb(230 245 252 / 0) 70%);
 }
 
 #sun-rig{

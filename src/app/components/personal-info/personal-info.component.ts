@@ -12,7 +12,7 @@ interface Star {
 }
 
 // Sky colours on the way up; the last one matches the CV section below.
-const ASCENT = ['#f0b23a', '#9a5f45', '#4d3b3a', '#352e2e'];
+const ASCENT = ['#5f9dd0', '#36578a', '#2f3448', '#352e2e'];
 
 // Scenes the intro steps through, one per scroll gesture.
 const SCENES = ['sky', 'hills', 'rocket'];
@@ -101,8 +101,10 @@ export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
               // About me rides off on the front hill.
               .to(q('#front-hill-slide'), { x: () => -window.innerWidth * 1.1, y: () => screen() * 0.1, duration: 6, ease: 'power2.in' }, 0.5)
               .to(q('#back-hill-slide'), { x: () => window.innerWidth * 1.05, y: () => screen() * 0.06, duration: 6.5, ease: 'power2.in' }, 0.9)
-              .to(q('#sun'), { y: () => screen(), duration: 7, ease: 'power1.in' }, 0.5)
+              .to(q('#sun'), { y: () => screen() * 1.5, duration: 7, ease: 'power1.in' }, 0.5)
               .to(this.stage.nativeElement, { keyframes: ASCENT.map(c => ({ backgroundColor: c })), duration: 7 }, 1.5)
+              // Leaving the atmosphere: the pale horizon glow thins out first.
+              .to(q('#haze'), { autoAlpha: 0, duration: 3.5 }, 1.5)
               .fromTo(q('#stars'), { autoAlpha: 0, y: () => -screen() * 0.4 }, { autoAlpha: 1, y: 0, duration: 3, ease: 'power1.out' }, 4.5)
               .to(q('#stars'), { y: () => screen() * 0.3, duration: 2.5 }, 7.5);
 
@@ -121,7 +123,13 @@ export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
         const goTo = (next: number) => {
             playing = true;
             scene = next;
-            intro.tweenTo(SCENES[next], { onComplete: () => { playing = false; } });
+            intro.tweenTo(SCENES[next], {
+                onComplete: () => {
+                    playing = false;
+                    // Once the rocket is up, the very next scroll should start the launch.
+                    if (next === SCENES.length - 1) lock(false);
+                }
+            });
         };
 
         const step = (dir: 1 | -1, fromWheel: boolean) => {
@@ -131,11 +139,7 @@ export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
             if (playing || !freshGesture) return;
 
             if (locked) {
-                if (dir > 0 && scene === SCENES.length - 1) {
-                    lock(false);
-                } else if (dir > 0 || scene > 0) {
-                    goTo(scene + dir);
-                }
+                if (dir > 0 ? scene < SCENES.length - 1 : scene > 0) goTo(scene + dir);
             } else if (dir < 0 && window.scrollY <= 0 && now - atTopSince > 250) {
                 // Back at the top of the launch: hand control back to the scenes.
                 lock(true);
