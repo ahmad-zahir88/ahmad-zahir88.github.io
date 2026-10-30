@@ -101,6 +101,9 @@ export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
               // About me rides off on the front hill.
               .to(q('#front-hill-slide'), { x: () => -window.innerWidth * 1.1, y: () => screen() * 0.1, duration: 6, ease: 'power2.in' }, 0.5)
               .to(q('#back-hill-slide'), { x: () => window.innerWidth * 1.05, y: () => screen() * 0.06, duration: 6.5, ease: 'power2.in' }, 0.9)
+              // The distant ridge is too far to part; it just sinks out of view.
+              .to(q('#far-ridge-slide'), { y: () => screen() * 0.6, duration: 6, ease: 'power1.in' }, 0.5)
+              .to(q('#far-ridge'), { autoAlpha: 0, duration: 2.5 }, 1.5)
               .to(q('#sun'), { y: () => screen() * 1.5, duration: 7, ease: 'power1.in' }, 0.5)
               .to(this.stage.nativeElement, { keyframes: ASCENT.map(c => ({ backgroundColor: c })), duration: 7 }, 1.5)
               // Leaving the atmosphere: the pale horizon glow thins out first.

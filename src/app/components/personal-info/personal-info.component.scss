@@ -82,8 +82,35 @@
     inset: 0;
 }
 
+// Lit from the sun (top right). Gradient positions are in the circle's own
+// box, of which only roughly the top fifth is ever on screen.
 .hill{
     border-radius: 50%;
+
+    // Fine grain so the hills read as surfaces, not flat fills.
+    &::after{
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        opacity: 0.22;
+        pointer-events: none;
+    }
+}
+
+// Far away, so paler and bluer: it takes on the colour of the air.
+#far-ridge-rig{
+    --size: 220vw;
+    --peak: 40vw;
+    --crest: 45svh;
+}
+
+#far-ridge{
+    background:
+        linear-gradient(to bottom, rgb(255 255 255 / 0.25), rgb(230 245 252 / 0.6) 14%),
+        #93cdb6;
+    box-shadow: inset 0 0.3vw 0.4vw -0.15vw rgb(255 255 255 / 0.4);
 }
 
 #back-hill-rig{
@@ -93,7 +120,14 @@
 }
 
 #back-hill{
-    background: radial-gradient(circle at 50% 4%, #79d6a3, var(--back-hill) 18%);
+    background:
+        // Sun-facing highlight on the crest.
+        radial-gradient(ellipse 26% 9% at 60% 0%, rgb(214 255 230 / 0.7), transparent 70%),
+        // The surface turns away from the light as it falls.
+        linear-gradient(to bottom, transparent 3%, rgb(22 86 54 / 0.4) 24%),
+        var(--back-hill);
+    // Rim light along the crest.
+    box-shadow: inset 0 0.45vw 0.5vw -0.2vw rgb(236 255 244 / 0.55);
 }
 
 #front-hill-rig{
@@ -101,9 +135,16 @@
     --crest: 57svh;
 }
 
+// The highlight stays right of About me so its text keeps its contrast.
 #front-hill{
-    background: radial-gradient(circle at 50% 3%, #1a9a5a, var(--front-hill) 16%);
-    box-shadow: 0 -0.75rem 2.5rem rgb(9 60 33 / 0.2);
+    background:
+        radial-gradient(ellipse 18% 8% at 82% 0%, rgb(110 214 150 / 0.6), transparent 70%),
+        linear-gradient(to bottom, transparent 4%, rgb(4 42 23 / 0.45) 20%),
+        var(--front-hill);
+    box-shadow:
+        inset 0 0.45vw 0.5vw -0.2vw rgb(170 240 196 / 0.45),
+        // Contact shadow it casts on the back hill, following its own edge.
+        0.8vw 0.4vw 2.2vw rgb(8 52 30 / 0.38);
 }
 
 // Sits on the front hill, just under its crest.
