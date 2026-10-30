@@ -10,7 +10,8 @@
     --far-hill: #3fae74;
     --near-hill: #0e6b3a;
     --sun: #ff7a2f;
-    --moon: #f4efe6;
+    // Horizontal position of the launch pad; the far hill peaks here.
+    --pad-x: 68%;
     display: block;
     color: var(--ink);
 }
@@ -30,16 +31,40 @@
 
 #sun{
     position: absolute;
-    top: 12%;
-    right: 12%;
-    width: clamp(7rem, 22vmin, 15rem);
+    top: 9%;
+    right: 8%;
+    width: clamp(5rem, 16vmin, 11rem);
     aspect-ratio: 1;
     border-radius: 50%;
     background: radial-gradient(circle at 38% 36%, #ffb36b, var(--sun) 62%);
-    box-shadow: 0 0 6rem 1rem rgb(255 122 47 / 0.35);
+    box-shadow: 0 0 5rem 1rem rgb(255 122 47 / 0.3);
 }
 
-#moon, #stars, .hill{
+#rocket{
+    position: absolute;
+    left: var(--pad-x);
+    bottom: 12svh;
+    height: clamp(9rem, 28svh, 17rem);
+    aspect-ratio: 120 / 270;
+    translate: -50% 0;
+
+    svg{
+        display: block;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+    }
+}
+
+.flame-outer{
+    fill: #ff7a2f;
+}
+
+.flame-inner{
+    fill: #ffe066;
+}
+
+.smoke, #stars, .hill{
     display: none;
 }
 
@@ -121,6 +146,21 @@
     text-wrap: balance;
 }
 
+@media (max-width: 640px){
+    :host{
+        --pad-x: 80%;
+    }
+
+    #beat-day{
+        align-content: start;
+        padding-top: 18svh;
+    }
+
+    #rocket{
+        height: clamp(7rem, 18svh, 10rem);
+    }
+}
+
 // ---- Scroll-driven version ----
 
 :host(.motion){
@@ -137,24 +177,14 @@
         height: auto;
     }
 
-    #moon, #stars, .hill{
+    .smoke, #stars, .hill{
         display: block;
-    }
-
-    #moon{
-        position: absolute;
-        top: 14%;
-        left: 14%;
-        width: clamp(4rem, 12vmin, 8rem);
-        aspect-ratio: 1;
-        border-radius: 50%;
-        background: var(--moon);
-        box-shadow: inset -0.9rem -0.4rem 0 0 #d8cfbf, 0 0 4rem 0.5rem rgb(244 239 230 / 0.18);
     }
 
     #stars{
         position: absolute;
-        inset: 0;
+        inset: -40% 0;
+        visibility: hidden;
     }
 
     .star{
@@ -163,28 +193,62 @@
         height: var(--size);
         border-radius: 50%;
         background: #fffbe8;
-        opacity: 0;
     }
 
     .hill{
         position: absolute;
-        left: -20%;
-        right: -20%;
         bottom: 0;
         border-radius: 50% 50% 0 0 / 100% 100% 0 0;
         will-change: transform;
     }
 
     #far-hill{
-        height: 58svh;
-        right: -45%;
+        width: 170%;
+        height: 50svh;
+        left: calc(var(--pad-x) - 85%);
         background-color: var(--far-hill);
     }
 
     #near-hill{
-        height: 50svh;
+        height: 34svh;
         left: -45%;
+        right: -20%;
         background-color: var(--near-hill);
+    }
+
+    // Stands on the crest of the far hill.
+    #rocket{
+        bottom: calc(50svh - 0.6rem);
+        will-change: transform;
+    }
+
+    .flame-outer, .flame-inner{
+        transform-box: fill-box;
+        transform-origin: 50% 0;
+        animation: flicker 0.14s ease-in-out infinite alternate;
+    }
+
+    .flame-inner{
+        animation-duration: 0.1s;
+    }
+
+    .smoke{
+        position: absolute;
+        left: 50%;
+        bottom: -0.5rem;
+        width: 100%;
+        translate: -50% 0;
+    }
+
+    .puff{
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        width: 100%;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: radial-gradient(circle at 40% 40%, #fffaf0, #e9e2d3 70%);
+        opacity: 0;
     }
 
     .beat{
@@ -194,15 +258,16 @@
     }
 
     #beat-about{
-        padding-bottom: clamp(2rem, 8svh, 5rem);
+        padding-bottom: clamp(2rem, 6svh, 4rem);
         background: none;
         visibility: hidden;
     }
 
+    // Sits below the rocket's flight path.
     #beat-night{
-        place-content: start center;
+        place-content: end center;
+        padding-bottom: 20svh;
         background: none;
-        padding-top: 30svh;
         visibility: hidden;
     }
 
@@ -217,7 +282,8 @@
         font-weight: 600;
         letter-spacing: 0.12em;
         text-transform: uppercase;
-        color: var(--ink-soft);
+        color: #fff;
+        z-index: 1;
 
         &::after{
             content: '';
@@ -230,6 +296,11 @@
             animation: hint 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
         }
     }
+}
+
+@keyframes flicker{
+    from { transform: scaleY(0.86) scaleX(1.04); }
+    to { transform: scaleY(1.08) scaleX(0.96); }
 }
 
 @keyframes hint{
