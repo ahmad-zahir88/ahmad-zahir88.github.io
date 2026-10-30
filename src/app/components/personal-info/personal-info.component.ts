@@ -1,8 +1,9 @@
 import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, NgZone, OnDestroy, ViewChild, inject } from '@angular/core';
 import { gsap } from 'gsap';
+import { Observer } from 'gsap/Observer';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
-gsap.registerPlugin(ScrollTrigger);
+gsap.registerPlugin(Observer, ScrollTrigger);
 
 interface Star {
     x: number;
@@ -12,6 +13,13 @@ interface Star {
 
 // Sky colours on the way up; the last one matches the CV section below.
 const ASCENT = ['#f0b23a', '#9a5f45', '#4d3b3a', '#352e2e'];
+
+// Scenes the intro steps through, one per scroll gesture.
+const SCENES = ['sky', 'hills', 'rocket'];
+
+// Wheel events closer together than this belong to the same gesture
+// (including trackpad momentum), so a hard flick still moves one scene.
+const GESTURE_GAP_MS = 180;
 
 @Component({
     selector: 'app-personal-info',
@@ -33,64 +41,151 @@ export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
         size: i % 6 === 0 ? 4 : 2
     }));
 
-    // Horizontal drift of each smoke puff at liftoff, in rocket widths.
+    // Horizontal drift of each smoke puff as the rocket rises, in rocket widths.
     readonly puffs = [-1.4, -0.9, -0.4, 0.4, 0.9, 1.4];
 
     ngAfterViewInit(): void {
         this.zone.runOutsideAngular(() => {
             this.mm = gsap.matchMedia();
-            // Reduced-motion visitors keep the static stacked layout.
-            this.mm.add('(prefers-reduced-motion: no-preference)', () => {
-                const hostEl = this.host.nativeElement;
-                hostEl.classList.add('motion');
-
-                const q = gsap.utils.selector(this.stage.nativeElement);
-                const screen = () => window.innerHeight;
-                const tl = gsap.timeline({
-                    defaults: { ease: 'none' },
-                    scrollTrigger: {
-                        trigger: hostEl,
-                        start: 'top top',
-                        end: 'bottom bottom',
-                        scrub: 0.6,
-                        invalidateOnRefresh: true
-                    }
-                });
-
-                // On the pad: the name gives way to About me.
-                tl.to(q('.scroll-hint'), { autoAlpha: 0, duration: 0.3 }, 0)
-                  .to(q('#beat-day'), { yPercent: -12, autoAlpha: 0, duration: 1.2, ease: 'power1.in' }, 1)
-                  .fromTo(q('#beat-about'), { autoAlpha: 0, y: 32 }, { autoAlpha: 1, y: 0, duration: 0.8, ease: 'power3.out' }, 2.2)
-                  .to(q('#beat-about'), { autoAlpha: 0, y: 24, duration: 0.6, ease: 'power1.in' }, 4.2)
-
-                // Ignition.
-                  .fromTo(q('#flame'), { scale: 0 }, { scale: 1, transformOrigin: '50% 0%', duration: 0.4, ease: 'power2.out' }, 4.5)
-                  .fromTo(q('.puff'),
-                      { scale: 0.2, autoAlpha: 0.9, xPercent: 0 },
-                      { scale: 2.4, autoAlpha: 0, xPercent: i => this.puffs[i] * 160, duration: 1.4, ease: 'power2.out', stagger: 0.04 }, 4.6)
-                  .to(q('#rocket svg'), { x: 1.5, duration: 0.05, repeat: 9, yoyo: true }, 4.6)
-
-                // Liftoff: the camera rides with the rocket, so the world falls away beneath it.
-                  .to(q('#rocket'), { y: () => -screen() * 0.12, duration: 1.6, ease: 'power2.inOut' }, 5)
-                  .to(q('#near-hill'), { yPercent: 110, duration: 2.2, ease: 'power2.in' }, 5.1)
-                  .to(q('#far-hill'), { yPercent: 110, duration: 2.6, ease: 'power2.in' }, 5.1)
-                  .to(q('#sun'), { y: () => screen() * 1.3, duration: 3.2, ease: 'power1.in' }, 5.1)
-                  .to(this.stage.nativeElement, { keyframes: ASCENT.map(c => ({ backgroundColor: c })), duration: 2.8 }, 5.2)
-
-                // Space: stars stream past to sell the speed.
-                  .fromTo(q('#stars'), { autoAlpha: 0, y: () => -screen() * 0.4 }, { autoAlpha: 1, y: 0, duration: 1.4, ease: 'power1.out' }, 6.2)
-                  .to(q('#stars'), { y: () => screen() * 0.35, duration: 3 }, 7.6)
-                  .fromTo(q('#beat-night'), { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.8, ease: 'power3.out' }, 7.8)
-
-                // The rocket climbs out of frame as the CV section arrives.
-                  .to(q('#rocket'), { y: () => -screen() * 1.1, duration: 1.4, ease: 'power2.in' }, 9.2);
-
-                return () => hostEl.classList.remove('motion');
-            });
+            // Reduced-motion visitors get the still scene and normal scrolling.
+            this.mm.add('(prefers-reduced-motion: no-preference)', () => this.setUpMotion());
         });
     }
 
     ngOnDestroy(): void {
         this.mm?.revert();
+    }
+
+    private setUpMotion(): () => void {
+        const hostEl = this.host.nativeElement;
+        const root = document.documentElement;
+        const q = gsap.utils.selector(this.stage.nativeElement);
+        const screen = () => window.innerHeight;
+        hostEl.classList.add('motion');
+
+        // ---- Stepped intro: plays scene to scene, never scrubbed ----
+        const intro = gsap.timeline({ paused: true, defaults: { duration: 1.2, ease: 'power3.inOut' } });
+        intro.addLabel('sky')
+             // The camera drops: hills rise into frame and the name recedes.
+             .fromTo(q('.hill-rig'), { y: () => screen() * 0.7 }, { y: 0, stagger: 0.08 }, 'sky')
+             .fromTo(q('#rocket-rig'), { y: () => screen() * 0.7 }, { y: 0 }, 'sky')
+             .to(q('#title-rig'), { scale: 0.6, y: () => -screen() * 0.18 }, 'sky')
+             .to(q('#sun-rig'), { y: () => -screen() * 0.1 }, 'sky')
+             .to(q('.scroll-hint'), { autoAlpha: 0, duration: 0.4 }, 'sky')
+             .addLabel('hills')
+             // The rocket rises out from behind the front hill.
+             .fromTo(q('#flame'), { scale: 0 }, { scale: 1, transformOrigin: '50% 0%', duration: 0.4, ease: 'power2.out' }, 'hills')
+             .fromTo(q('.puff'),
+                 { scale: 0.2, xPercent: 0 },
+                 { scale: 2.2, xPercent: i => this.puffs[i] * 150, duration: 1.4, ease: 'power2.out', stagger: 0.04 }, 'hills')
+             .fromTo(q('.puff'), { autoAlpha: 0 }, { autoAlpha: 0.9, duration: 0.15, stagger: 0.04 }, 'hills')
+             .to(q('.puff'), { autoAlpha: 0, duration: 1.1, ease: 'power1.in', stagger: 0.04 }, 'hills+=0.3')
+             .to(q('#rocket-rig'), { y: () => -screen() * 0.32, duration: 1.4, ease: 'power2.out' }, 'hills+=0.15')
+             .addLabel('rocket');
+
+        // ---- Scrubbed launch: native scroll, parallax exit ----
+        const launch = gsap.timeline({
+            defaults: { ease: 'none' },
+            scrollTrigger: {
+                trigger: hostEl,
+                start: 'top top',
+                end: 'bottom bottom',
+                scrub: 0.8,
+                invalidateOnRefresh: true
+            }
+        });
+        launch.to(q('#title'), { autoAlpha: 0, duration: 2 }, 0)
+              .to(q('#rocket'), { y: () => -screen() * 0.25, duration: 6, ease: 'power1.inOut' }, 0)
+              .to(q('#rocket'), { y: () => -screen() * 1.1, duration: 3, ease: 'power2.in' }, 7)
+              // Like stage wings at the end of a scene, the hills clear to the sides.
+              .to(q('#front-hill'), { xPercent: -95, yPercent: 12, duration: 6, ease: 'power2.in' }, 0.5)
+              .to(q('#back-hill'), { xPercent: 90, yPercent: 8, duration: 6.5, ease: 'power2.in' }, 0.9)
+              .to(q('#sun'), { y: () => screen(), duration: 7, ease: 'power1.in' }, 0.5)
+              .to(this.stage.nativeElement, { keyframes: ASCENT.map(c => ({ backgroundColor: c })), duration: 7 }, 1.5)
+              .fromTo(q('#stars'), { autoAlpha: 0, y: () => -screen() * 0.4 }, { autoAlpha: 1, y: 0, duration: 3, ease: 'power1.out' }, 4.5)
+              .to(q('#stars'), { y: () => screen() * 0.3, duration: 2.5 }, 7.5);
+
+        // ---- Gesture stepping ----
+        let scene = 0;
+        let locked = false;
+        let playing = false;
+        let lastEvent = 0;
+        let atTopSince = 0;
+
+        const lock = (on: boolean) => {
+            locked = on;
+            root.style.overflow = on ? 'hidden' : '';
+        };
+
+        const goTo = (next: number) => {
+            playing = true;
+            scene = next;
+            intro.tweenTo(SCENES[next], { onComplete: () => { playing = false; } });
+        };
+
+        const step = (dir: 1 | -1, fromWheel: boolean) => {
+            const now = performance.now();
+            const freshGesture = !fromWheel || now - lastEvent > GESTURE_GAP_MS;
+            lastEvent = now;
+            if (playing || !freshGesture) return;
+
+            if (locked) {
+                if (dir > 0 && scene === SCENES.length - 1) {
+                    lock(false);
+                } else if (dir > 0 || scene > 0) {
+                    goTo(scene + dir);
+                }
+            } else if (dir < 0 && window.scrollY <= 0 && now - atTopSince > 250) {
+                // Back at the top of the launch: hand control back to the scenes.
+                lock(true);
+                goTo(scene - 1);
+            }
+        };
+
+        const observer = Observer.create({
+            target: window,
+            type: 'wheel,touch',
+            tolerance: 8,
+            onChangeY: self => {
+                const e = self.event as Event;
+                const down = e.type === 'wheel' ? self.deltaY > 0 : self.deltaY < 0;
+                step(down ? 1 : -1, true);
+            }
+        });
+
+        const onKey = (e: KeyboardEvent) => {
+            const forward = ['ArrowDown', 'PageDown', ' '].includes(e.key);
+            const back = ['ArrowUp', 'PageUp'].includes(e.key);
+            if (!forward && !back) return;
+            if (locked) e.preventDefault();
+            step(forward ? 1 : -1, false);
+        };
+
+        const onScroll = () => {
+            if (window.scrollY > 0) atTopSince = Infinity;
+            else if (atTopSince === Infinity) atTopSince = performance.now();
+        };
+
+        window.addEventListener('keydown', onKey);
+        window.addEventListener('scroll', onScroll, { passive: true });
+
+        // A reload mid-page resumes the launch; from the top, start in the sky.
+        if (window.scrollY > 0) {
+            scene = SCENES.length - 1;
+            intro.progress(1);
+            atTopSince = Infinity;
+        } else {
+            // Render the opening frame explicitly; a paused timeline doesn't on its own.
+            intro.progress(1).progress(0);
+            lock(true);
+        }
+
+        return () => {
+            observer.kill();
+            window.removeEventListener('keydown', onKey);
+            window.removeEventListener('scroll', onScroll);
+            lock(false);
+            hostEl.classList.remove('motion');
+        };
     }
 }

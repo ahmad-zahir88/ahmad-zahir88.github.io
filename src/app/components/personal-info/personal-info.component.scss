@@ -1,52 +1,108 @@
-// Without motion (reduced-motion or before JS runs) the three beats stack as
-// plain sections. With `.motion` the host becomes a tall scroll track and the
-// stage sticks while the timeline in personal-info.component.ts scrubs it.
+// The hero is a sky with two hills and a rocket hidden behind the front one.
+// With `.motion` (see personal-info.component.ts) the first two scroll
+// gestures step through scenes, then native scroll scrubs the launch.
+// Without it (reduced motion) the resting scene is shown as a still.
 
 :host{
+    --sky: #ffd707;
     --ink: #1d1a1a;
     --ink-soft: #4a3a05;
-    --noon: #ffd707;
-    --night: #352e2e;
-    --far-hill: #3fae74;
-    --near-hill: #0e6b3a;
+    --front-hill: #20b564;
+    --back-hill: #5ec68e;
     --sun: #ff7a2f;
-    // Horizontal position of the launch pad; the far hill peaks here.
-    --pad-x: 68%;
     display: block;
     color: var(--ink);
 }
 
 #stage{
     position: relative;
-    background-color: var(--noon);
+    height: 100svh;
+    background-color: var(--sky);
     overflow: clip;
 }
 
-#sky{
+#world{
     position: absolute;
-    inset: 0 0 auto 0;
-    height: 100svh;
+    inset: 0;
     pointer-events: none;
 }
 
-#sun{
+#sun-rig{
     position: absolute;
-    top: 9%;
-    right: 8%;
-    width: clamp(5rem, 16vmin, 11rem);
+    top: 10%;
+    right: 11%;
+}
+
+#sun{
+    width: clamp(5rem, 13vmin, 9rem);
     aspect-ratio: 1;
     border-radius: 50%;
     background: radial-gradient(circle at 38% 36%, #ffb36b, var(--sun) 62%);
     box-shadow: 0 0 5rem 1rem rgb(255 122 47 / 0.3);
 }
 
-#rocket{
+#stars{
     position: absolute;
-    left: var(--pad-x);
-    bottom: 12svh;
-    height: clamp(9rem, 28svh, 17rem);
+    inset: -40% 0;
+    visibility: hidden;
+}
+
+.star{
+    position: absolute;
+    width: var(--size);
+    height: var(--size);
+    border-radius: 50%;
+    background: #fffbe8;
+}
+
+// Hills are the top halves of wide, flat ellipses: about 2.6 : 1 visible.
+.hill-rig{
+    position: absolute;
+}
+
+.hill{
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+}
+
+#back-hill-rig{
+    right: -16vw;
+    bottom: -38svh;
+    width: 88vw;
+    height: 76svh;
+}
+
+#back-hill{
+    background: radial-gradient(ellipse at 40% 18%, #74d29f, var(--back-hill) 55%);
+}
+
+#front-hill-rig{
+    left: -14vw;
+    bottom: -34svh;
+    width: 80vw;
+    height: 64svh;
+}
+
+#front-hill{
+    background: radial-gradient(ellipse at 45% 15%, #34c776, var(--front-hill) 55%);
+    box-shadow: 0 -0.75rem 2.5rem rgb(13 74 41 / 0.18);
+}
+
+// Parked behind the front hill; the second step raises it into view.
+#rocket-rig{
+    position: absolute;
+    left: 46vw;
+    bottom: -10svh;
+    height: 30svh;
     aspect-ratio: 120 / 270;
     translate: -50% 0;
+}
+
+#rocket{
+    position: relative;
+    width: 100%;
+    height: 100%;
 
     svg{
         display: block;
@@ -64,27 +120,53 @@
     fill: #ffe066;
 }
 
-.smoke, #stars, .hill{
-    display: none;
+.flame-outer, .flame-inner{
+    transform-box: fill-box;
+    transform-origin: 50% 0;
+    animation: flicker 0.14s ease-in-out infinite alternate;
 }
 
-.beat{
-    position: relative;
-    min-height: 100svh;
-    box-sizing: border-box;
+.flame-inner{
+    animation-duration: 0.1s;
+}
+
+.smoke{
+    position: absolute;
+    left: 50%;
+    bottom: -0.5rem;
+    width: 100%;
+    translate: -50% 0;
+}
+
+.puff{
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 40%, #fffaf0, #e9e2d3 70%);
+    opacity: 0;
+}
+
+#title-rig{
+    position: absolute;
+    inset: 0;
     display: grid;
-    padding: clamp(1.5rem, 6vw, 6rem);
+    place-content: center;
+    padding: 0 6vw;
+    text-align: center;
 }
 
-#beat-day{
-    align-content: center;
+#title{
+    display: grid;
+    justify-items: center;
     gap: 1.25rem;
 
     h1{
         margin: 0;
-        max-width: 11ch;
         font-family: 'Bricolage Grotesque', 'Inter', system-ui, sans-serif;
-        font-size: clamp(3.25rem, 10vw, 6rem);
+        font-size: clamp(3.25rem, 7.5vw, 6rem);
         font-weight: 800;
         line-height: 0.95;
         letter-spacing: -0.035em;
@@ -95,206 +177,64 @@
 .role{
     margin: 0;
     color: var(--ink-soft);
-    font-size: clamp(1.125rem, 2.2vw, 1.5rem);
+    font-size: clamp(1.125rem, 1.8vw, 1.5rem);
     font-weight: 500;
 }
 
 .scroll-hint{
-    display: none;
-}
-
-#beat-about{
-    align-content: end;
-    background-color: var(--near-hill);
-    color: #fff;
-}
-
-.about-copy{
-    max-width: 36rem;
-
-    h2{
-        margin: 0 0 1rem;
-        font-family: 'Bricolage Grotesque', 'Inter', system-ui, sans-serif;
-        font-size: clamp(2rem, 4.5vw, 3.25rem);
-        font-weight: 700;
-        letter-spacing: -0.025em;
-    }
-
-    p{
-        margin: 0;
-        font-size: clamp(1.0625rem, 1.6vw, 1.3rem);
-        line-height: 1.6;
-        color: #e4f3ea;
-    }
-}
-
-#beat-night{
-    place-content: center;
-    background-color: var(--night);
-    color: #fff;
-}
-
-.closing{
+    position: absolute;
+    left: 50%;
+    bottom: 2rem;
     margin: 0;
-    max-width: 18ch;
-    font-family: 'Bricolage Grotesque', 'Inter', system-ui, sans-serif;
-    font-size: clamp(2rem, 5.5vw, 4rem);
-    font-weight: 700;
-    line-height: 1.1;
-    letter-spacing: -0.03em;
-    text-align: center;
-    text-wrap: balance;
+    translate: -50% 0;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+
+    &::after{
+        content: '';
+        display: block;
+        width: 1px;
+        height: 2.5rem;
+        margin: 0.6rem auto 0;
+        background: currentColor;
+        transform-origin: top;
+        animation: hint 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
 }
 
-@media (max-width: 640px){
-    :host{
-        --pad-x: 80%;
+// ---- Still version: the scene after the rocket has risen ----
+
+:host(:not(.motion)){
+    #title-rig{
+        translate: 0 -18svh;
+        scale: 0.6;
     }
 
-    #beat-day{
-        align-content: start;
-        padding-top: 18svh;
+    #rocket-rig{
+        translate: -50% -32svh;
     }
 
-    #rocket{
-        height: clamp(7rem, 18svh, 10rem);
+    .scroll-hint{
+        display: none;
     }
 }
 
 // ---- Scroll-driven version ----
 
 :host(.motion){
-    height: 500svh;
+    // One screen for the stepped intro, two more for the scrubbed launch.
+    height: 300svh;
 
     #stage{
         position: sticky;
         top: 0;
-        height: 100svh;
     }
 
-    #sky{
-        inset: 0;
-        height: auto;
-    }
-
-    .smoke, #stars, .hill{
-        display: block;
-    }
-
-    #stars{
-        position: absolute;
-        inset: -40% 0;
-        visibility: hidden;
-    }
-
-    .star{
-        position: absolute;
-        width: var(--size);
-        height: var(--size);
-        border-radius: 50%;
-        background: #fffbe8;
-    }
-
-    .hill{
-        position: absolute;
-        bottom: 0;
-        border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+    .hill, #rocket, #sun{
         will-change: transform;
-    }
-
-    #far-hill{
-        width: 170%;
-        height: 50svh;
-        left: calc(var(--pad-x) - 85%);
-        background-color: var(--far-hill);
-    }
-
-    #near-hill{
-        height: 34svh;
-        left: -45%;
-        right: -20%;
-        background-color: var(--near-hill);
-    }
-
-    // Stands on the crest of the far hill.
-    #rocket{
-        bottom: calc(50svh - 0.6rem);
-        will-change: transform;
-    }
-
-    .flame-outer, .flame-inner{
-        transform-box: fill-box;
-        transform-origin: 50% 0;
-        animation: flicker 0.14s ease-in-out infinite alternate;
-    }
-
-    .flame-inner{
-        animation-duration: 0.1s;
-    }
-
-    .smoke{
-        position: absolute;
-        left: 50%;
-        bottom: -0.5rem;
-        width: 100%;
-        translate: -50% 0;
-    }
-
-    .puff{
-        position: absolute;
-        left: 0;
-        bottom: 0;
-        width: 100%;
-        aspect-ratio: 1;
-        border-radius: 50%;
-        background: radial-gradient(circle at 40% 40%, #fffaf0, #e9e2d3 70%);
-        opacity: 0;
-    }
-
-    .beat{
-        position: absolute;
-        inset: 0;
-        min-height: 0;
-    }
-
-    #beat-about{
-        padding-bottom: clamp(2rem, 6svh, 4rem);
-        background: none;
-        visibility: hidden;
-    }
-
-    // Sits below the rocket's flight path.
-    #beat-night{
-        place-content: end center;
-        padding-bottom: 20svh;
-        background: none;
-        visibility: hidden;
-    }
-
-    .scroll-hint{
-        display: block;
-        position: absolute;
-        left: 50%;
-        bottom: 2rem;
-        margin: 0;
-        translate: -50% 0;
-        font-size: 0.8125rem;
-        font-weight: 600;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        color: #fff;
-        z-index: 1;
-
-        &::after{
-            content: '';
-            display: block;
-            width: 1px;
-            height: 2.5rem;
-            margin: 0.6rem auto 0;
-            background: currentColor;
-            transform-origin: top;
-            animation: hint 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
-        }
     }
 }
 
