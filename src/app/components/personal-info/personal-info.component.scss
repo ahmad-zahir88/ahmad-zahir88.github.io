@@ -7,7 +7,8 @@
     --sky: #ffd707;
     --ink: #1d1a1a;
     --ink-soft: #4a3a05;
-    --front-hill: #20b564;
+    // Deep enough for white body text (about 5:1).
+    --front-hill: #11804a;
     --back-hill: #5ec68e;
     --sun: #ff7a2f;
     display: block;
@@ -55,38 +56,69 @@
     background: #fffbe8;
 }
 
-// Hills are the top halves of wide, flat ellipses: about 2.6 : 1 visible.
+// Hills are huge circles with only the top of the arc showing, so the crest
+// reads as a gentle natural rise. `--crest` is the hill's top from the top
+// of the screen and `--peak` the horizontal centre of the circle.
 .hill-rig{
+    --size: 150vw;
     position: absolute;
+    left: calc(var(--peak) - var(--size) / 2);
+    top: var(--crest);
+    width: var(--size);
+    aspect-ratio: 1;
+}
+
+.hill-slide, .hill{
+    position: absolute;
+    inset: 0;
 }
 
 .hill{
-    width: 100%;
-    height: 100%;
     border-radius: 50%;
 }
 
 #back-hill-rig{
-    right: -16vw;
-    bottom: -38svh;
-    width: 88vw;
-    height: 76svh;
+    --size: 130vw;
+    --peak: 84vw;
+    --crest: 50svh;
 }
 
 #back-hill{
-    background: radial-gradient(ellipse at 40% 18%, #74d29f, var(--back-hill) 55%);
+    background: radial-gradient(circle at 50% 4%, #79d6a3, var(--back-hill) 18%);
 }
 
 #front-hill-rig{
-    left: -14vw;
-    bottom: -34svh;
-    width: 80vw;
-    height: 64svh;
+    --peak: 16vw;
+    --crest: 57svh;
 }
 
 #front-hill{
-    background: radial-gradient(ellipse at 45% 15%, #34c776, var(--front-hill) 55%);
-    box-shadow: 0 -0.75rem 2.5rem rgb(13 74 41 / 0.18);
+    background: radial-gradient(circle at 50% 3%, #1a9a5a, var(--front-hill) 16%);
+    box-shadow: 0 -0.75rem 2.5rem rgb(9 60 33 / 0.2);
+}
+
+// Sits on the front hill, just under its crest.
+#about{
+    position: absolute;
+    left: calc(var(--size) / 2 - var(--peak) + 7vw);
+    top: 6svh;
+    max-width: min(32rem, 34vw);
+    color: #fff;
+
+    h2{
+        margin: 0 0 0.75rem;
+        font-family: 'Bricolage Grotesque', 'Inter', system-ui, sans-serif;
+        font-size: clamp(1.75rem, 2.6vw, 2.5rem);
+        font-weight: 700;
+        letter-spacing: -0.025em;
+    }
+
+    p{
+        margin: 0;
+        font-size: clamp(1rem, 1.25vw, 1.15rem);
+        line-height: 1.6;
+        color: #eaf6ef;
+    }
 }
 
 // Parked behind the front hill; the second step raises it into view.
@@ -233,7 +265,7 @@
         top: 0;
     }
 
-    .hill, #rocket, #sun{
+    .hill-slide, #rocket, #sun{
         will-change: transform;
     }
 }

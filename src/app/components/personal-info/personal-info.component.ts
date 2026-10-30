@@ -98,8 +98,9 @@ export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
               .to(q('#rocket'), { y: () => -screen() * 0.25, duration: 6, ease: 'power1.inOut' }, 0)
               .to(q('#rocket'), { y: () => -screen() * 1.1, duration: 3, ease: 'power2.in' }, 7)
               // Like stage wings at the end of a scene, the hills clear to the sides.
-              .to(q('#front-hill'), { xPercent: -95, yPercent: 12, duration: 6, ease: 'power2.in' }, 0.5)
-              .to(q('#back-hill'), { xPercent: 90, yPercent: 8, duration: 6.5, ease: 'power2.in' }, 0.9)
+              // About me rides off on the front hill.
+              .to(q('#front-hill-slide'), { x: () => -window.innerWidth * 1.1, y: () => screen() * 0.1, duration: 6, ease: 'power2.in' }, 0.5)
+              .to(q('#back-hill-slide'), { x: () => window.innerWidth * 1.05, y: () => screen() * 0.06, duration: 6.5, ease: 'power2.in' }, 0.9)
               .to(q('#sun'), { y: () => screen(), duration: 7, ease: 'power1.in' }, 0.5)
               .to(this.stage.nativeElement, { keyframes: ASCENT.map(c => ({ backgroundColor: c })), duration: 7 }, 1.5)
               .fromTo(q('#stars'), { autoAlpha: 0, y: () => -screen() * 0.4 }, { autoAlpha: 1, y: 0, duration: 3, ease: 'power1.out' }, 4.5)

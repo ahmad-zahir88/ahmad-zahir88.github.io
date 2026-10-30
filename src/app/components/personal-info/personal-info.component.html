@@ -1,16 +1,18 @@
 <div id="stage" #stage>
-    <div id="world" aria-hidden="true">
-        <div id="sun-rig"><div id="sun"></div></div>
+    <div id="world">
+        <div id="sun-rig" aria-hidden="true"><div id="sun"></div></div>
 
-        <div id="stars">
+        <div id="stars" aria-hidden="true">
             @for (star of stars; track $index) {
                 <span class="star" [style.left.%]="star.x" [style.top.%]="star.y" [style.--size]="star.size + 'px'"></span>
             }
         </div>
 
-        <div id="back-hill-rig" class="hill-rig"><div id="back-hill" class="hill"></div></div>
+        <div id="back-hill-rig" class="hill-rig" aria-hidden="true">
+            <div id="back-hill-slide" class="hill-slide"><div id="back-hill" class="hill"></div></div>
+        </div>
 
-        <div id="rocket-rig">
+        <div id="rocket-rig" aria-hidden="true">
             <div id="rocket">
                 <div class="smoke">
                     @for (puff of puffs; track $index) {
@@ -50,7 +52,15 @@
             </div>
         </div>
 
-        <div id="front-hill-rig" class="hill-rig"><div id="front-hill" class="hill"></div></div>
+        <div id="front-hill-rig" class="hill-rig">
+            <div id="front-hill-slide" class="hill-slide">
+                <div id="front-hill" class="hill" aria-hidden="true"></div>
+                <section id="about" aria-labelledby="about-heading">
+                    <h2 id="about-heading">About me</h2>
+                    <p>A web developer with 3+ years of experience, now focused on cyber security. I've earned security certifications and helped build my company's ISO&nbsp;27001 foundation. I still love design and videography. This site is the proof.</p>
+                </section>
+            </div>
+        </div>
     </div>
 
     <header id="title-rig">
