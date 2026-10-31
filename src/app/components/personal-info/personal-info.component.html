@@ -9,9 +9,34 @@
             }
         </div>
 
-        <div id="far-ridge-rig" class="hill-rig" aria-hidden="true">
-            <div id="far-ridge-slide" class="hill-slide"><div id="far-ridge" class="hill"></div></div>
-        </div>
+        <svg class="defs" aria-hidden="true">
+            <defs>
+                <linearGradient id="cloud-shade" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0.35" stop-color="#ffffff" />
+                    <stop offset="1" stop-color="#d4e6f3" />
+                </linearGradient>
+                <symbol id="cloud" viewBox="0 0 200 100">
+                    <path fill="url(#cloud-shade)" d="M32 92 C 12 92 6 70 24 62 C 20 42 42 30 58 42 C 64 18 100 12 112 36 C 124 22 152 26 154 48 C 174 44 192 60 182 76 C 196 82 190 92 174 92 Z" />
+                </symbol>
+            </defs>
+        </svg>
+
+        <!-- Two depths of cloud drifting on the wind; the near layer is bigger and faster. -->
+        @for (layer of cloudLayers; track layer.name) {
+            <div class="cloud-layer" [id]="'clouds-' + layer.name" aria-hidden="true">
+                <div class="cloud-pan">
+                    @for (cloud of layer.clouds; track $index) {
+                        <div class="cloud-track"
+                             [style.top.%]="cloud.top"
+                             [style.--w]="cloud.width + 'vw'"
+                             [style.--dur]="cloud.duration + 's'"
+                             [style.--delay]="-cloud.offset * cloud.duration + 's'">
+                            <svg class="cloud" viewBox="0 0 200 100"><use href="#cloud" /></svg>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
 
         <div id="back-hill-rig" class="hill-rig" aria-hidden="true">
             <div id="back-hill-slide" class="hill-slide"><div id="back-hill" class="hill"></div></div>

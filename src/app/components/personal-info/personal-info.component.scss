@@ -51,6 +51,47 @@
     box-shadow: 0 0 5rem 1rem rgb(255 122 47 / 0.3);
 }
 
+.defs{
+    position: absolute;
+    width: 0;
+    height: 0;
+}
+
+.cloud-layer, .cloud-pan{
+    position: absolute;
+    inset: 0;
+}
+
+// Each track drifts once across the sky and loops; a negative delay sets
+// where it starts on load.
+.cloud-track{
+    position: absolute;
+    left: 0;
+    width: var(--w);
+    animation: drift var(--dur) linear var(--delay) infinite;
+}
+
+.cloud{
+    display: block;
+    width: 100%;
+    filter: drop-shadow(0 0.6vw 0.8vw rgb(60 110 150 / 0.12));
+}
+
+#clouds-far .cloud{
+    opacity: 0.7;
+}
+
+@keyframes drift{
+    from { transform: translateX(-30vw); }
+    to { transform: translateX(110vw); }
+}
+
+@media (prefers-reduced-motion: reduce){
+    .cloud-track{
+        animation-play-state: paused;
+    }
+}
+
 #stars{
     position: absolute;
     inset: -40% 0;
@@ -97,20 +138,6 @@
         opacity: 0.22;
         pointer-events: none;
     }
-}
-
-// Far away, so paler and bluer: it takes on the colour of the air.
-#far-ridge-rig{
-    --size: 220vw;
-    --peak: 40vw;
-    --crest: 45svh;
-}
-
-#far-ridge{
-    background:
-        linear-gradient(to bottom, rgb(255 255 255 / 0.25), rgb(230 245 252 / 0.6) 14%),
-        #93cdb6;
-    box-shadow: inset 0 0.3vw 0.4vw -0.15vw rgb(255 255 255 / 0.4);
 }
 
 #back-hill-rig{

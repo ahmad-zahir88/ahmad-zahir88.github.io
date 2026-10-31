@@ -11,6 +11,13 @@ interface Star {
     size: number;
 }
 
+interface Cloud {
+    top: number;      // % of the screen height
+    width: number;    // vw
+    duration: number; // seconds to cross the sky once
+    offset: number;   // how far across (0-1) it already is on load
+}
+
 // Sky colours on the way up; the last one matches the CV section below.
 const ASCENT = ['#5f9dd0', '#36578a', '#2f3448', '#352e2e'];
 
@@ -41,6 +48,20 @@ export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
         size: i % 6 === 0 ? 4 : 2
     }));
 
+    // Weighted to the left on load to balance the sun on the right.
+    readonly cloudLayers: { name: string; clouds: Cloud[] }[] = [
+        { name: 'far', clouds: [
+            { top: 12, width: 8, duration: 170, offset: 0.2 },
+            { top: 29, width: 6, duration: 190, offset: 0.42 },
+            { top: 8, width: 7, duration: 180, offset: 0.9 }
+        ] },
+        { name: 'near', clouds: [
+            { top: 18, width: 17, duration: 95, offset: 0.27 },
+            { top: 36, width: 12, duration: 115, offset: 0.62 },
+            { top: 5, width: 14, duration: 105, offset: 0.04 }
+        ] }
+    ];
+
     // Horizontal drift of each smoke puff as the rocket rises, in rocket widths.
     readonly puffs = [-1.4, -0.9, -0.4, 0.4, 0.9, 1.4];
 
@@ -61,6 +82,12 @@ export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
         const root = document.documentElement;
         const q = gsap.utils.selector(this.stage.nativeElement);
         const screen = () => window.innerHeight;
+        // Scale a hill about the bottom-centre of the screen, expressed in the
+        // hill's own box (its rig is positioned in the stage, untransformed).
+        const groundOrigin = (_: number, el: HTMLElement) => {
+            const rig = el.parentElement!;
+            return `${window.innerWidth / 2 - rig.offsetLeft}px ${screen() - rig.offsetTop}px`;
+        };
         hostEl.classList.add('motion');
 
         // ---- Stepped intro: plays scene to scene, never scrubbed ----
@@ -71,6 +98,8 @@ export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
              .fromTo(q('#rocket-rig'), { y: () => screen() * 0.7 }, { y: 0 }, 'sky')
              .to(q('#title-rig'), { scale: 0.6, y: () => -screen() * 0.18 }, 'sky')
              .to(q('#sun-rig'), { y: () => -screen() * 0.1 }, 'sky')
+             .to(q('#clouds-far'), { y: () => -screen() * 0.08 }, 'sky')
+             .to(q('#clouds-near'), { y: () => -screen() * 0.16 }, 'sky')
              .to(q('.scroll-hint'), { autoAlpha: 0, duration: 0.4 }, 'sky')
              .addLabel('hills')
              // The rocket rises out from behind the front hill.
@@ -97,13 +126,16 @@ export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
         launch.to(q('#title'), { autoAlpha: 0, duration: 2 }, 0)
               .to(q('#rocket'), { y: () => -screen() * 0.25, duration: 6, ease: 'power1.inOut' }, 0)
               .to(q('#rocket'), { y: () => -screen() * 1.1, duration: 3, ease: 'power2.in' }, 7)
-              // Like stage wings at the end of a scene, the hills clear to the sides.
-              // About me rides off on the front hill.
-              .to(q('#front-hill-slide'), { x: () => -window.innerWidth * 1.1, y: () => screen() * 0.1, duration: 6, ease: 'power2.in' }, 0.5)
-              .to(q('#back-hill-slide'), { x: () => window.innerWidth * 1.05, y: () => screen() * 0.06, duration: 6.5, ease: 'power2.in' }, 0.9)
-              // The distant ridge is too far to part; it just sinks out of view.
-              .to(q('#far-ridge-slide'), { y: () => screen() * 0.6, duration: 6, ease: 'power1.in' }, 0.5)
-              .to(q('#far-ridge'), { autoAlpha: 0, duration: 2.5 }, 1.5)
+              // The camera climbs with the rocket, so the ground drops away and
+              // shrinks toward the bottom of the frame, easing apart to the sides.
+              // The nearer hill moves more (parallax). About me rides with it.
+              .to(q('#front-hill-slide'), { x: () => -window.innerWidth * 0.18, y: () => screen() * 0.5, scale: 0.35, transformOrigin: groundOrigin, duration: 7, ease: 'power1.in' }, 0.3)
+              .to(q('#back-hill-slide'), { x: () => window.innerWidth * 0.14, y: () => screen() * 0.4, scale: 0.42, transformOrigin: groundOrigin, duration: 7, ease: 'power1.in' }, 0.5)
+              .to(q('#about'), { autoAlpha: 0, duration: 2 }, 1.2)
+              // Climbing through the clouds: they stream down past the rocket.
+              .to(q('#clouds-near .cloud-pan'), { y: () => screen() * 1.4, duration: 5, ease: 'power1.in' }, 0.3)
+              .to(q('#clouds-far .cloud-pan'), { y: () => screen() * 0.8, duration: 6, ease: 'power1.in' }, 0.3)
+              .to(q('.cloud-layer'), { autoAlpha: 0, duration: 2 }, 4)
               .to(q('#sun'), { y: () => screen() * 1.5, duration: 7, ease: 'power1.in' }, 0.5)
               .to(this.stage.nativeElement, { keyframes: ASCENT.map(c => ({ backgroundColor: c })), duration: 7 }, 1.5)
               // Leaving the atmosphere: the pale horizon glow thins out first.
