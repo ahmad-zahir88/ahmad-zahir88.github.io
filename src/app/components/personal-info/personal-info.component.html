@@ -2,6 +2,7 @@
     <div id="world">
         <div id="haze" aria-hidden="true"></div>
         <div id="sun-rig" aria-hidden="true"><div id="sun"></div></div>
+        <div id="moon-rig" aria-hidden="true"><div id="moon"></div></div>
 
         <div id="stars" aria-hidden="true">
             @for (star of stars; track $index) {
@@ -102,3 +103,10 @@
 
     <p class="scroll-hint" aria-hidden="true">Scroll</p>
 </div>
+
+<!-- Overlays the stage in space during the launch; a plain closing band without motion. -->
+<section id="quote-beat">
+    <blockquote class="quote">
+        <p>“Shoot for the moon, because even if you miss, you’ll land among the stars”</p>
+    </blockquote>
+</section>

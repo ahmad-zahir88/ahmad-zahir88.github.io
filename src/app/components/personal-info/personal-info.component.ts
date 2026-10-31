@@ -81,6 +81,7 @@ export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
         const hostEl = this.host.nativeElement;
         const root = document.documentElement;
         const q = gsap.utils.selector(this.stage.nativeElement);
+        const hostQ = gsap.utils.selector(hostEl);
         const screen = () => window.innerHeight;
         // Scale a hill about the bottom-centre of the screen, expressed in the
         // hill's own box (its rig is positioned in the stage, untransformed).
@@ -125,7 +126,11 @@ export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
         });
         launch.to(q('#title'), { autoAlpha: 0, duration: 2 }, 0)
               .to(q('#rocket'), { y: () => -screen() * 0.25, duration: 6, ease: 'power1.inOut' }, 0)
-              .to(q('#rocket'), { y: () => -screen() * 1.1, duration: 3, ease: 'power2.in' }, 7)
+              // Out of the atmosphere, the moon drifts into view and the rocket
+              // banks toward it as it climbs out of frame.
+              .fromTo(q('#moon-rig'), { autoAlpha: 0, y: () => -screen() * 0.35 }, { autoAlpha: 1, y: 0, duration: 3, ease: 'power1.out' }, 5)
+              .to(q('#rocket'), { y: () => -screen() * 1.1, x: () => -window.innerWidth * 0.14, rotation: -12, duration: 3, ease: 'power2.in' }, 7)
+              .fromTo(hostQ('#quote-beat'), { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 1.2, ease: 'power3.out' }, 6.6)
               // The camera climbs with the rocket, so the ground drops away and
               // shrinks toward the bottom of the frame, easing apart to the sides.
               // The nearer hill moves more (parallax). About me rides with it.
