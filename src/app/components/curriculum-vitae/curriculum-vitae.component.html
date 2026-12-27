@@ -1,88 +1,36 @@
-<div id="ul-stars">
-    <div class="galaxy" id="galaxy-1">
-        <span class="star central"></span>
-        <div class="satellites">
-            <span class="star"></span>
-            <span class="star"></span>
-            <span class="star"></span>
-        </div>
-    </div>
+@for (area of areas; track area.id) {
+    <app-area [area]="area" />
+}
 
-    <div class="galaxy" id="galaxy-2">
-        <span class="star central"></span>
-        <div class="satellites">
-            <span class="star"></span>
-            <span class="star"></span>
-            <span class="star"></span>
-        </div>
-    </div>
-</div>
+<section class="education" aria-labelledby="education-heading">
+    <h2 id="education-heading">Education</h2>
 
-<div id="br-stars">
-    <div class="galaxy" id="galaxy-3">
-        <span class="star central"></span>
-        <div class="satellites">
-            <span class="star"></span>
-            <span class="star"></span>
-            <span class="star"></span>
-        </div>
-    </div>
+    <!-- Left to right is 2018 to 2023: two degrees that began apart and finished together. -->
+    <div class="chart" #chart>
+        <svg viewBox="0 0 1200 460" aria-hidden="true">
+            <g class="lines" fill="none">
+                <path pathLength="1" d="M110 170 L330 118 L560 212 L800 140 L1080 214" />
+                <path pathLength="1" d="M500 360 L710 292 L900 338 L1080 214" />
+            </g>
+            <g class="stars">
+                @for (star of stars; track $index) {
+                    <path [attr.transform]="'translate(' + star.x + ' ' + star.y + ') scale(' + star.size + ')'"
+                          d="M0 -10 C1.4 -2.4 2.4 -1.4 10 0 C2.4 1.4 1.4 2.4 0 10 C-1.4 2.4 -2.4 1.4 -10 0 C-2.4 -1.4 -1.4 -2.4 0 -10 Z" />
+                }
+            </g>
+        </svg>
 
-    <div class="galaxy" id="galaxy-4">
-        <span class="star central"></span>
-        <div class="satellites">
-            <span class="star"></span>
-            <span class="star"></span>
-            <span class="star"></span>
+        <div class="degree" id="degree-ui">
+            <h3>Bachelor of Computer Science</h3>
+            <p>Universitas Indonesia, <span class="when">2018 - 2023</span></p>
         </div>
-    </div>
-</div>
+        <div class="degree" id="degree-anu">
+            <h3>Bachelor of Advanced Computing (Honours)</h3>
+            <p>Australian National University, <span class="when">2020 - 2023</span></p>
+        </div>
 
-<div id="planets" #planets>
-    <div class="planet-container" id="planet-1">
-        <div class="planet" [class.rotated]="is1Rotated" (click)="is1Rotated = !is1Rotated">
-            <div class="front-content" [ngStyle]="transformOriginStyle()">
-                <h2>Cyber Security</h2>
-            </div>
-            <div class="back-content" [ngStyle]="transformOriginStyle()">
-                <h3>Experience</h3>
-                <ul>
-                    <li>Information Security Lead - Government-accredited Tech Firm (Oct 2025 - Present)</li>
-                    <li>Led ISO 27001 implementation to certification (Apr 2026)</li>
-                    <li>Secure code review, penetration testing, AWS hardening</li>
-                    <li>AWS Certified Security - Specialty</li>
-                </ul>
-            </div>
-        </div>
+        <i class="mark" id="mark-1" data-flight="via" data-shift="-0.14"></i>
+        <i class="mark" id="mark-2" data-flight="via" data-shift="0.05"></i>
+        <i class="mark" id="mark-3" data-flight="via" data-shift="0.24"></i>
     </div>
-
-    <div class="planet-container" id="planet-2">
-        <div class="planet" [class.rotated]="is2Rotated" (click)="is2Rotated = !is2Rotated">
-            <div class="front-content" [ngStyle]="transformOriginStyle()">
-                <h2>Full-Stack Web Development</h2>
-            </div>
-            <div class="back-content" [ngStyle]="transformOriginStyle()">
-                <h3>Experience</h3>
-                <ul>
-                    <li>Software Engineer - Government-accredited Tech Firm (Jun 2022 - Present)</li>
-                    <li>Participant & FWD (Host: BMCA) - ANU TechLauncher (Feb 2021 - Nov 2021)</li>
-                    <li>Freelance Web Developer (2019 - 2020)</li>
-                </ul>
-            </div>
-        </div>
-    </div>
-
-    <div class="planet-container" id="planet-3">
-        <div class="planet" [class.rotated]="is3Rotated" (click)="is3Rotated = !is3Rotated">
-            <div class="front-content" [ngStyle]="transformOriginStyle()">
-                <h2>Projects</h2>
-            </div>
-            <div class="back-content" [ngStyle]="transformOriginStyle()">
-                <h3>Projects</h3>
-                <ul>
-                    <li>This Website: animated portfolio built with Angular, TypeScript and SCSS, deployed to GitHub Pages with GitHub Actions.</li>
-                </ul>
-            </div>
-        </div>
-    </div>
-</div>
+</section>

@@ -2,6 +2,7 @@ import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, NgZone, 
 import { gsap } from 'gsap';
 import { Observer } from 'gsap/Observer';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { RocketComponent } from '../rocket/rocket.component';
 
 gsap.registerPlugin(Observer, ScrollTrigger);
 
@@ -32,7 +33,8 @@ const GESTURE_GAP_MS = 180;
     selector: 'app-personal-info',
     templateUrl: './personal-info.component.html',
     styleUrls: ['./personal-info.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [RocketComponent]
 })
 export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
     private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -104,7 +106,7 @@ export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
              .to(q('.scroll-hint'), { autoAlpha: 0, duration: 0.4 }, 'sky')
              .addLabel('hills')
              // The rocket rises out from behind the front hill.
-             .fromTo(q('#flame'), { scale: 0 }, { scale: 1, transformOrigin: '50% 0%', duration: 0.4, ease: 'power2.out' }, 'hills')
+             .fromTo(q('.flame'), { scale: 0 }, { scale: 1, transformOrigin: '50% 0%', duration: 0.4, ease: 'power2.out' }, 'hills')
              .fromTo(q('.puff'),
                  { scale: 0.2, xPercent: 0 },
                  { scale: 2.2, xPercent: i => this.puffs[i] * 150, duration: 1.4, ease: 'power2.out', stagger: 0.04 }, 'hills')

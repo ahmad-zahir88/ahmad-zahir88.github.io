@@ -241,31 +241,6 @@
     position: relative;
     width: 100%;
     height: 100%;
-
-    svg{
-        display: block;
-        width: 100%;
-        height: 100%;
-        overflow: visible;
-    }
-}
-
-.flame-outer{
-    fill: #ff7a2f;
-}
-
-.flame-inner{
-    fill: #ffe066;
-}
-
-.flame-outer, .flame-inner{
-    transform-box: fill-box;
-    transform-origin: 50% 0;
-    animation: flicker 0.14s ease-in-out infinite alternate;
-}
-
-.flame-inner{
-    animation-duration: 0.1s;
 }
 
 .smoke{
@@ -413,11 +388,6 @@
     .hill-slide, #rocket, #sun{
         will-change: transform;
     }
-}
-
-@keyframes flicker{
-    from { transform: scaleY(0.86) scaleX(1.04); }
-    to { transform: scaleY(1.08) scaleX(0.96); }
 }
 
 @keyframes hint{

@@ -8,7 +8,7 @@ describe('CurriculumVitaeComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      declarations: [CurriculumVitaeComponent]
+      imports: [CurriculumVitaeComponent]
     });
     fixture = TestBed.createComponent(CurriculumVitaeComponent);
     component = fixture.componentInstance;

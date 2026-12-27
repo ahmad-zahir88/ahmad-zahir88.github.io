@@ -1,0 +1,122 @@
+// Everything the rocket flies through is projected in here and shares this
+// stacking context: the rocket sits at 1 behind a planet and 3 in front of it.
+:host{
+    display: block;
+    position: relative;
+    isolation: isolate;
+    overflow-x: clip;
+    --craft: clamp(5.5rem, 15svh, 8.5rem);
+}
+
+.craft{
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 3;
+    height: var(--craft);
+    aspect-ratio: 120 / 270;
+    pointer-events: none;
+    visibility: hidden;
+    will-change: transform;
+}
+
+:host(.lent){
+    .craft, .wake{
+        opacity: 0;
+    }
+}
+
+.float{
+    position: relative;
+    width: 100%;
+    height: 100%;
+}
+
+:host(.landed) .float{
+    animation: bob 3.4s ease-in-out infinite alternate;
+}
+
+.chute{
+    position: absolute;
+    left: 50%;
+    bottom: 96%;
+    width: calc(var(--craft) * 1.35);
+    translate: -50% 0;
+    transform-origin: 50% 100%;
+    opacity: 0;
+    overflow: visible;
+}
+
+// The drawing goes over the glow.
+app-rocket{
+    position: relative;
+}
+
+// Air glowing ahead of the nose on the way back in.
+.heat{
+    position: absolute;
+    inset: -16% -46% 28%;
+    border-radius: 50% 50% 46% 46% / 34% 34% 66% 66%;
+    background: radial-gradient(ellipse at 50% 12%, #fff3c4 0 8%, rgb(255 170 74 / 0.85) 26%, rgb(240 90 60 / 0.45) 52%, transparent 74%);
+    opacity: 0;
+}
+
+.puff{
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 0.8rem;
+    aspect-ratio: 1;
+    margin: -0.4rem 0 0 -0.4rem;
+    border-radius: 50%;
+    background: #f4efe6;
+    pointer-events: none;
+    visibility: hidden;
+    will-change: transform;
+}
+
+.splash{
+    position: absolute;
+    z-index: 5;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+
+    span{
+        position: absolute;
+        opacity: 0;
+    }
+}
+
+.drop{
+    width: 0.7rem;
+    aspect-ratio: 1;
+    margin: -0.35rem;
+    border-radius: 50%;
+    background: #e8fbff;
+}
+
+.ripple{
+    width: 11rem;
+    height: 2.6rem;
+    margin: -1.3rem -5.5rem;
+    border: 3px solid #e8fbff;
+    border-radius: 50%;
+}
+
+@keyframes bob{
+    from { transform: translateY(-3%) rotate(-3deg); }
+    to { transform: translateY(3%) rotate(4deg); }
+}
+
+@media (max-width: 800px){
+    :host{
+        --craft: 5.75rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce){
+    :host(.landed) .float{
+        animation: none;
+    }
+}

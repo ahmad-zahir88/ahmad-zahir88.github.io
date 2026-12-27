@@ -1,297 +1,123 @@
+// Space. Opens on the colour the launch ends on and closes on the colour the
+// way back down begins with.
 :host{
-    width: 100vw;
-    min-height: 100vh;
-    background-color: #352e2e;
-    position: relative; 
-    color: white;
     display: block;
-    box-shadow: 0px 15px 4px 0px rgba(0, 0, 0, 0.25);
-    z-index: 1;
+    background:
+        var(--starfield),
+        radial-gradient(ellipse 60vw 70svh at 88% 78svh, rgb(76 139 224 / 0.13), transparent),
+        radial-gradient(ellipse 70vw 80svh at 8% 190svh, rgb(217 87 63 / 0.12), transparent),
+        linear-gradient(#352e2e, #29243a 45%, #1d1b33);
+    color: #f4efe6;
 }
 
-.star{
-    &:before{
-        content: '\2605';      
-    }
-    color: #f6f6f6;
-    fill: #f6f6f6;
-    position: absolute;
+.education{
+    padding: 18svh 6vw 14svh;
 }
 
-.galaxy{
+h2, h3{
+    margin: 0;
+    font-family: 'Bricolage Grotesque', 'Inter', system-ui, sans-serif;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+}
+
+h2{
+    font-size: clamp(2.5rem, 4.6vw, 4.25rem);
+    font-weight: 800;
+    line-height: 1;
+    // Clear of the rocket, which comes in from the left.
+    margin-left: 42%;
+}
+
+.chart{
     position: relative;
-    height: 50%;
+    max-width: 78rem;
+    margin: 4svh auto 0;
+
+    svg{
+        display: block;
+        width: 100%;
+        overflow: visible;
+    }
 }
 
-.central{
-    font-size: 52px; 
-    line-height: 52px;
+.lines{
+    stroke: #9fd4ff;
+    stroke-width: 2.5;
+    stroke-dasharray: 1;
+    opacity: 0.75;
 }
 
-.satellites{
+.stars{
+    fill: #fff3c4;
+}
+
+// Placed on the chart's own grid, below the star each degree starts from.
+.degree{
     position: absolute;
-    line-height: 26px;
-    font-size: 26px;
-}
+    z-index: 2;
+    width: max-content;
+    max-width: 34%;
 
-#ul-stars{
-    width: 150px;
-    height: 600px;
-    padding-left: 2.5%;
-    position: absolute;
-    top: 150px;
-}
-
-#br-stars{
-    width: 150px;
-    height: 600px;
-    padding-right: 2.5%;
-    position: absolute;
-    right: 0;
-    bottom: 0;
-}
-
-#galaxy-1{
-    .central{
-        top: 50%;
-        margin-top: -26px;
+    // Stars this close to the lettering read as punctuation; blur them away.
+    &::before{
+        content: '';
+        position: absolute;
+        z-index: -1;
+        inset: -1.5rem -2.5rem;
+        backdrop-filter: blur(10px);
+        mask-image: radial-gradient(closest-side, #000 82%, transparent);
     }
 
-    .satellites{
-        top: 50%;
-        margin-top: -13px;
-        margin-left: 13px;
-    }
-
-    .satellites .star{
-        &:nth-child(1){
-            margin-top: 45px;
-            margin-left: 45px;
-        }
-        
-        &:nth-child(2){
-            margin-top: -15px;
-            margin-left: 75px;
-        }
-        
-        &:nth-child(3){
-            margin-top: -75px;
-            margin-left: 45px;
-        }
-    }   
-}
-
-#galaxy-2{
-     .central{
-        right: 0;
-        margin-left: -52px;
-     }
-
-     .satellites{
-        right:0;
-        margin-right: 39px;
-        margin-top: 13px;
-        
-     }
-     .satellites .star{
-        &:nth-child(1){
-            margin-top: 45px;
-            margin-left: -75px;
-        }
-        
-        &:nth-child(2){
-            margin-top: 75px;
-            margin-left: -15px;
-        }
-        
-        &:nth-child(3){
-            margin-top: 150px;
-            margin-left: -60px;
-        }
-    }   
-}
-
-#galaxy-3{
-    .central{
-        top: 50%;
-        margin-top: -26px;
-        right: 0;
-    }
-
-    .satellites{
-        top: 50%;
-        right: 0;
-        margin-top: -13px;
-        margin-right: 39px;
-    }
-
-    .satellites .star{
-        &:nth-child(1){
-            margin-top: 45px;
-            margin-left: -45px;
-        }
-        
-        &:nth-child(2){
-            margin-top: -15px;
-            margin-left: -75px;
-        }
-        
-        &:nth-child(3){
-            margin-top: -75px;
-            margin-left: -45px;
-        }
-    }   
-}
-
-#galaxy-4{
-     .central{
-        left: 0;
-     }
-
-     .satellites{
-        left: 0;
-        margin-left: 13px;
-        margin-top: 13px;
-        
-     }
-
-     .satellites .star{
-        &:nth-child(1){
-            margin-top: 45px;
-            margin-left: 75px;
-        }
-        
-        &:nth-child(2){
-            margin-top: 75px;
-            margin-left: 15px;
-        }
-        
-        &:nth-child(3){
-            margin-top: 150px;
-            margin-left: 60px;
-        }
-    }   
-}
-
-#title{
-    font-size: 60px;
-    width: 100%;
-    text-align: center;
-    margin-top: 0;
-    padding-top: 30px;
-}
-
-#planets{
-    display: grid;
-    grid-template-rows: auto auto;
-    grid-template-columns: 50% 50% ;
-    max-width: calc(90% - 300px);
-    margin: 0 auto;
-}
-
-.planet-container{
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    padding: 50px 0;
-    perspective: 1000px;
-    // Lets the back text size itself to the planet (see .back-content).
-    container-type: inline-size;
-}
-
-#planet-1 .planet{
-    background-image: radial-gradient(#3767AF 0%, #03275d 75%);
-}
-
-#planet-2{
-    grid-row-start: 1;
-    grid-row-end: 3;
-    grid-column-start: 2;
-
-    .planet{
-        background-image: radial-gradient(#AE2F2F 0%, #5a0202 75%);
-    }
-}
-
-#planet-3{
-    .planet{
-        background-image: radial-gradient(#97C020 0%, #374901 75%);
-    }
-}
-
-.planet{
-    width: 100%;
-    aspect-ratio: 1/1;
-    border-radius: 50%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    position: relative;
-    overflow: hidden;
-    cursor: pointer;    
-    transform-style: preserve-3d;
-    
-    background-size: 500% 500%;
-    background-position: 75% 50%;
-    transition: background-position 1.25s;
-    &.rotated{
-        background-position: 105% 50%;
-    }
-}
-
-.front-content{
-    width: 50%;
-    opacity: 1;
-    text-shadow: rgba(0,0,0,0.25) 0px 4px 8px;
-    transition: all 0.75s 0.5s;
-    margin: auto;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-
-    h2{
-        font-size: 45px;
-        text-align: center;
-    }
-}
-
-
-
-.back-content{
-    width: 80%;
-    transform: rotateY(90deg);
-    transition: all 0.75s;
-    position: absolute;
-    opacity: 0;
-    text-shadow: rgba(0, 0, 0, 0.25) 50px 10px 3px;
     h3{
-        font-size: clamp(22px, 8cqi, 44px);
-        text-align: center;
-        margin: 0 0 0.4em;
+        font-size: clamp(1.2rem, 1.8vw, 1.65rem);
+        font-weight: 700;
+        line-height: 1.15;
     }
 
-    ul{
-        margin: 0;
-    }
-
-    ul li{
-        font-size: clamp(14px, 4.5cqi, 26px);
-        padding: 0.25em 0;
+    p{
+        margin: 0.4rem 0 0;
+        color: #cfc8d8;
+        line-height: 1.5;
     }
 }
 
-.planet.rotated{
-    .front-content{
-        transition: all 0.75s;
-        text-shadow: rgba(0, 0, 0, 0.25) -50px 10px 3px;
-        transform: rotateY(-90deg);
-        opacity: 1;
+#degree-ui{
+    left: 7.5%;
+    top: 46%;
+}
+
+#degree-anu{
+    left: 40%;
+    top: 87%;
+}
+
+.when{
+    white-space: nowrap;
+}
+
+// Where the rocket passes.
+.mark{
+    position: absolute;
+    width: 0;
+    height: 0;
+}
+
+#mark-1{ left: 6%; top: 16%; }
+#mark-2{ left: 47%; top: 20%; }
+#mark-3{ left: 92%; top: 26%; }
+
+@media (max-width: 800px){
+    h2{
+        margin-left: 0;
+        text-align: right;
     }
-    
-    .back-content{
-        transition: transform 0.75s 0.5s, opacity 1s 0.5s;
-        text-shadow: rgba(0,0,0,0.25) 0px 4px 8px;
-        transform: rotateY(0deg);
-        opacity: 1;
+
+    #degree-ui, #degree-anu{
+        position: relative;
+        inset: auto;
+        width: auto;
+        max-width: none;
+        margin-top: 1.75rem;
     }
 }

@@ -1,0 +1,31 @@
+<ng-content />
+
+<div class="wake" aria-hidden="true">
+    @for (puff of wake; track $index) {
+        <span class="puff"></span>
+    }
+</div>
+
+<div class="craft" #craft aria-hidden="true">
+    <div class="float">
+        <svg class="chute" viewBox="0 0 200 190">
+            <g fill="none" stroke="#f4efe6" stroke-width="1.6" opacity="0.85">
+                <path d="M12 88 L 100 188 M 56 80 L 100 188 M 100 78 L 100 188 M 144 80 L 100 188 M 188 88 L 100 188" />
+            </g>
+            <path fill="#e2483d" d="M100 4 C 46 4 12 42 12 90 Q 32 74 56 82 C 60 48 76 18 100 4 Z" />
+            <path fill="#f4efe6" d="M100 4 C 76 18 60 48 56 82 Q 78 70 100 80 Z" />
+            <path fill="#e2483d" d="M100 4 L 100 80 Q 122 70 144 82 C 140 48 124 18 100 4 Z" />
+            <path fill="#ddd4c4" d="M100 4 C 124 18 140 48 144 82 Q 168 74 188 90 C 188 42 154 4 100 4 Z" />
+        </svg>
+        <div class="heat"></div>
+        <app-rocket />
+    </div>
+</div>
+
+<div class="splash" #splash aria-hidden="true">
+    <span class="ripple"></span>
+    <span class="ripple"></span>
+    @for (drop of drops; track $index) {
+        <span class="drop"></span>
+    }
+</div>
