@@ -1,118 +1,111 @@
-// Pool toys, drawn once and then floated about as pictures.
+// Things to float in the pool, each drawn once and then moved about as a
+// picture. Flat shapes with one soft light, like everything else on the page.
 
 const SHARP = 2;
-
-function toy(width: number, height: number, paint: (context: CanvasRenderingContext2D) => void): HTMLCanvasElement {
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.ceil(width * SHARP);
-    canvas.height = Math.ceil(height * SHARP);
-    const context = canvas.getContext('2d')!;
-    context.scale(SHARP, SHARP);
-    paint(context);
-    return canvas;
-}
-
-// Colours only what is already painted: vinyl lit from the upper left.
-function gloss(context: CanvasRenderingContext2D, width: number, height: number, shade: string): void {
-    context.globalCompositeOperation = 'source-atop';
-    const down = context.createLinearGradient(0, height * 0.35, 0, height);
-    down.addColorStop(0, 'rgb(0 0 0 / 0)');
-    down.addColorStop(1, shade);
-    context.fillStyle = down;
-    context.fillRect(0, 0, width, height);
-    const shine = context.createRadialGradient(width * 0.3, height * 0.16, 0, width * 0.3, height * 0.16, height * 0.42);
-    shine.addColorStop(0, 'rgb(255 255 255 / 0.75)');
-    shine.addColorStop(1, 'rgb(255 255 255 / 0)');
-    context.fillStyle = shine;
-    context.fillRect(0, 0, width, height);
-    context.globalCompositeOperation = 'source-over';
-}
+const SHADE = 'rgb(4 36 46 / 0.32)';
 
 export interface Toy {
     sprite: HTMLCanvasElement;
     width: number;
     height: number;
+    bleed: number; // room round the edge for its shadow
+}
+
+function toy(width: number, height: number, paint: (context: CanvasRenderingContext2D) => void): Toy {
+    const bleed = 14;
+    const sprite = document.createElement('canvas');
+    sprite.width = Math.ceil((width + bleed * 2) * SHARP);
+    sprite.height = Math.ceil((height + bleed * 2) * SHARP);
+    const context = sprite.getContext('2d')!;
+    context.scale(SHARP, SHARP);
+    context.translate(bleed, bleed);
+    paint(context);
+    return { sprite, width, height, bleed };
+}
+
+// Shadows are in canvas pixels, whatever the scale.
+function drop(context: CanvasRenderingContext2D, x: number, y: number, blur: number): void {
+    context.shadowColor = SHADE;
+    context.shadowOffsetX = x * SHARP;
+    context.shadowOffsetY = y * SHARP;
+    context.shadowBlur = blur * SHARP;
 }
 
 const FACE = '"Bricolage Grotesque", Inter, system-ui, sans-serif';
 
-// How far each letter sits along the word, as well as its picture.
+// Each letter on its own, with how far along the word its middle lies.
 export function letters(text: string, size: number): (Toy & { at: number })[] {
     const ruler = document.createElement('canvas').getContext('2d')!;
     ruler.font = `800 ${size}px ${FACE}`;
-    const puff = size * 0.13;
-    const height = size * 1.18;
     let at = 0;
-
     return Array.from(text).flatMap(letter => {
         const wide = ruler.measureText(letter).width;
         const start = at;
-        at += wide + size * 0.055;
+        at += wide + size * 0.01;
         if (letter === ' ') return [];
-        const width = wide + puff * 2.4;
-        const sprite = toy(width, height, context => {
-            context.font = ruler.font;
-            context.textAlign = 'center';
-            context.lineJoin = 'round';
-            const x = width / 2;
-            const y = size * 0.92;
-            // A white tube round the outside, the letter itself in pink.
-            context.strokeStyle = '#fff6f2';
-            context.lineWidth = puff * 2;
-            context.strokeText(letter, x, y);
-            context.fillStyle = '#ff3d8b';
-            context.fillText(letter, x, y);
-            gloss(context, width, height, 'rgb(150 20 110 / 0.42)');
-            context.strokeStyle = 'rgb(200 40 110 / 0.35)';
-            context.lineWidth = size * 0.016;
-            context.strokeText(letter, x, y);
-        });
-        return [{ sprite, width, height, at: start + wide / 2 }];
+        const height = size * 0.8;
+        return [{
+            ...toy(wide, height, context => {
+                context.font = ruler.font;
+                drop(context, -1.5, 3, 5);
+                context.fillStyle = '#ffffff';
+                context.fillText(letter, 0, height * 0.96);
+            }),
+            at: start + wide / 2
+        }];
     });
 }
 
-export function card(name: string, icon: CanvasImageSource, size: number): Toy {
-    const sprite = toy(size, size, context => {
-        const round = size * 0.2;
-        const rim = size * 0.055;
-        context.fillStyle = '#ffa9c6';
+// A plain square of card with an icon on it, as it always was.
+export function card(icon: HTMLImageElement, side: number): Toy {
+    return toy(side, side, context => {
+        const paper = context.createLinearGradient(0, 0, 0, side);
+        paper.addColorStop(0, '#ffffff');
+        paper.addColorStop(1, '#eaf1f3');
+        context.save();
+        drop(context, -2, 4, 8);
+        context.fillStyle = paper;
         context.beginPath();
-        context.roundRect(1, 1, size - 2, size - 2, round);
+        context.roundRect(0, 0, side, side, 4);
         context.fill();
-        context.fillStyle = '#fff8f4';
-        context.beginPath();
-        context.roundRect(rim, rim, size - rim * 2, size - rim * 2, round * 0.8);
-        context.fill();
-        gloss(context, size, size, 'rgb(190 60 130 / 0.3)');
-
-        // Name and icon ride high, clear of the waterline.
-        context.fillStyle = '#35164f';
-        context.font = `700 ${size * 0.155}px Inter, system-ui, sans-serif`;
-        context.textAlign = 'center';
-        context.fillText(name, size / 2, size * 0.225);
-        const { width, height } = icon as HTMLImageElement;
-        const scale = size * 0.33 / Math.max(width, height);
-        context.drawImage(icon, (size - width * scale) / 2, size * 0.29, width * scale, height * scale);
+        context.restore();
+        const scale = side * 0.52 / Math.max(icon.width, icon.height);
+        context.drawImage(icon, (side - icon.width * scale) / 2, side * 0.13 + (side * 0.52 - icon.height * scale) / 2, icon.width * scale, icon.height * scale);
     });
-    return { sprite, width: size, height: size };
 }
 
+// The rubber ring with a duck's head, water showing through the middle.
 export function duck(width: number): Toy {
-    const height = width * 0.86;
-    const sprite = toy(width, height, context => {
-        context.scale(width / 200, width / 200);
-        const paint = (color: string, d: string) => {
-            context.fillStyle = color;
-            context.fill(new Path2D(d));
+    const height = width * 88 / 180;
+    return toy(width, height, context => {
+        context.scale(width / 180, width / 180);
+        const ellipse = (x: number, y: number, rx: number, ry: number) => {
+            context.beginPath();
+            context.ellipse(x, y, rx, ry, 0, 0, 7);
         };
-        paint('#ffd21f', 'M28 104 C 30 82 58 86 84 94 C 112 102 142 96 164 68 C 174 56 190 66 187 90 C 182 136 150 162 102 162 C 56 162 26 140 28 104 Z');
-        paint('#ffd21f', 'M36 56 A 37 37 0 1 1 110 56 A 37 37 0 1 1 36 56 Z');
-        paint('#ff7a2f', 'M42 50 C 26 44 9 50 8 60 C 7 71 26 75 44 70 Z');
-        gloss(context, 200, 172, 'rgb(214 84 20 / 0.5)');
-        paint('#f0b400', 'M94 112 C 112 98 148 98 154 112 C 150 134 112 140 94 112 Z');
-        paint('#c94f12', 'M10 61 C 22 63 32 63 42 60 L 42 63 C 32 66 22 66 11 64 Z');
-        paint('#2a1140', 'M56 46 A 6.5 7.5 0 1 1 69 46 A 6.5 7.5 0 1 1 56 46 Z');
-        paint('#ffffff', 'M58 43 A 2.4 2.4 0 1 1 62.8 43 A 2.4 2.4 0 1 1 58 43 Z');
+        const body = context.createRadialGradient(80, 30, 0, 95, 53, 92);
+        body.addColorStop(0, '#ffe550');
+        body.addColorStop(1, '#efc21d');
+
+        context.fillStyle = body;
+        ellipse(95, 53, 84, 34);
+        context.fill();
+        // The inside of the far wall, then the hole itself.
+        context.fillStyle = '#d9a51a';
+        ellipse(95, 44, 60, 16);
+        context.fill();
+        context.globalCompositeOperation = 'destination-out';
+        ellipse(95, 49, 58, 13);
+        context.fill();
+        context.globalCompositeOperation = 'source-over';
+
+        context.fillStyle = '#f7d331';
+        context.fill(new Path2D('M31.5 29C31.5 44.8 38 58 27 58C16 58 10.5 51.7 10.5 36C10.5 20.3 12 0 27 0C34 0 41.2 7.5 31.5 29Z'));
+        context.fillStyle = '#ff8a2f';
+        ellipse(9.7, 23.5, 9.7, 3.6);
+        context.fill();
+        context.fillStyle = '#120202';
+        ellipse(18, 12.5, 2.3, 2);
+        context.fill();
     });
-    return { sprite, width, height };
 }

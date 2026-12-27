@@ -4,9 +4,9 @@
     <svg class="defs">
         <defs>
             <linearGradient id="dusk-shade" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0.15" stop-color="#ffdcd0" />
-                <stop offset="0.6" stop-color="#ff93ad" />
-                <stop offset="1" stop-color="#9c4fa3" />
+                <stop offset="0.15" stop-color="#ffe3cc" />
+                <stop offset="0.6" stop-color="#f2a08f" />
+                <stop offset="1" stop-color="#a55f84" />
             </linearGradient>
             <symbol id="dusk-cloud" viewBox="0 0 200 100">
                 <path fill="url(#dusk-shade)" d="M32 92 C 12 92 6 70 24 62 C 20 42 42 30 58 42 C 64 18 100 12 112 36 C 124 22 152 26 154 48 C 174 44 192 60 182 76 C 196 82 190 92 174 92 Z" />
@@ -22,63 +22,50 @@
     <i class="mark" id="mark-chute" data-flight="chute"></i>
 </div>
 
-<section class="bay" #bay aria-labelledby="contact-heading" [class.afloat]="afloat()">
+<!-- A pool at the edge of a city. -->
+<section class="pool" #pool aria-labelledby="contact-heading" [class.afloat]="afloat()">
     <div class="scenery" aria-hidden="true">
         <div id="sun"></div>
-        <svg class="city" viewBox="0 0 1600 360" preserveAspectRatio="xMidYMax slice">
+        <svg class="city" viewBox="0 -210 1600 210" preserveAspectRatio="xMidYMax slice">
             <defs>
-                <linearGradient id="far-towers" gradientUnits="userSpaceOnUse" x1="0" y1="90" x2="0" y2="360">
-                    <stop stop-color="#c9559c" />
-                    <stop offset="1" stop-color="#ff9a8f" />
+                <linearGradient id="city-behind" gradientUnits="userSpaceOnUse" x1="0" y1="-190" x2="0" y2="0">
+                    <stop stop-color="#d98481" />
+                    <stop offset="1" stop-color="#eba482" />
                 </linearGradient>
-                <linearGradient id="mid-towers" gradientUnits="userSpaceOnUse" x1="0" y1="130" x2="0" y2="360">
-                    <stop stop-color="#7d3192" />
-                    <stop offset="1" stop-color="#d8588f" />
-                </linearGradient>
-                <linearGradient id="near-towers" gradientUnits="userSpaceOnUse" x1="0" y1="230" x2="0" y2="360">
-                    <stop stop-color="#3d1c63" />
-                    <stop offset="1" stop-color="#74307f" />
+                <linearGradient id="city-ahead" gradientUnits="userSpaceOnUse" x1="0" y1="-140" x2="0" y2="0">
+                    <stop stop-color="#94587c" />
+                    <stop offset="1" stop-color="#744469" />
                 </linearGradient>
             </defs>
-            <path [attr.d]="city.far.body" fill="url(#far-towers)" />
-            <path [attr.d]="city.mid.body" fill="url(#mid-towers)" />
-            <path [attr.d]="city.mid.lights" fill="#ffcfa6" opacity="0.6" />
-            <path [attr.d]="city.near.body" fill="url(#near-towers)" />
-            <path [attr.d]="city.near.lights" fill="#ffe3ad" opacity="0.9" />
-            <!-- The low hotels along the front, with a fin of neon each. -->
-            @for (hotel of hotels; track hotel.x) {
-                <g [attr.transform]="'translate(' + hotel.x + ' 356)'">
-                    <path [attr.fill]="hotel.wall" d="M-52 0V-34A8 8 0 0 1 -44 -42H-16V-52H16V-42H44A8 8 0 0 1 52 -34V0Z" />
-                    <path fill="#34145a" opacity="0.5" d="M-46 -34H-20V-29H-46Z M20 -34H46V-29H20Z M-46 -22H-20V-17H-46Z M20 -22H46V-17H20Z M-46 -10H46V0H-46Z" />
-                    <path [attr.stroke]="hotel.neon" stroke-width="3" stroke-linecap="round" d="M0 -64V-14 M-7 -56V-20 M7 -56V-20" />
-                </g>
-            }
-            <path fill="#2c1149" d="M0 353H1600V360H0Z" />
+            <!-- Each row twice: the light on its roofs, then itself just below. -->
+            <path [attr.d]="city.behind" fill="#ffd3a4" />
+            <path [attr.d]="city.behind" fill="url(#city-behind)" transform="translate(0 3)" />
+            <path [attr.d]="city.ahead" fill="#f5b18e" />
+            <path [attr.d]="city.ahead" fill="url(#city-ahead)" transform="translate(0 3)" />
+            <path [attr.d]="city.windows" fill="#ffd79a" opacity="0.8" />
         </svg>
-        @for (grove of groves; track grove.side) {
-            <svg [class]="'grove ' + grove.side" viewBox="-150 -300 300 300">
-                @for (tree of grove.trees; track $index) {
-                    <g [attr.transform]="'translate(' + tree.x + ' 0)'"><path class="tree" [style.--i]="$index" [attr.d]="tree.path" /></g>
-                }
-            </svg>
-        }
-        <div class="far-water"></div>
+        <div class="basin"></div>
+        <div class="grain"></div>
+        <svg id="ladder" viewBox="0 0 59 118" fill="#fff">
+            <path d="M1 20H54V29H1Z M2 41H55V50H2Z M1 63H54V72H1Z M1 86H54V95H1Z" />
+            <path d="M0 5C0 2.2 2.2 0 5 0H8C10.8 0 13 2.2 13 5V118H0Z M46 5C46 2.2 48.2 0 51 0H54C56.8 0 59 2.2 59 5V118H46Z" />
+        </svg>
     </div>
 
-    <canvas #far class="sea" id="far-sea" aria-hidden="true"></canvas>
-    <canvas #near class="sea" id="near-sea" aria-hidden="true"></canvas>
+    <canvas #water class="water" aria-hidden="true"></canvas>
     <i class="mark" id="mark-land" data-flight="land" aria-hidden="true"></i>
+    <div class="deck" aria-hidden="true"><div class="board"></div></div>
 
-    <!-- Real text and links. Once the sea is running it draws them, and the links
-         ride along on top of their pictures. -->
+    <!-- Real text and links. Once the water is running it draws the heading and
+         the squares, and the links ride along on top of theirs. -->
     <h2 id="contact-heading">{{ heading }}</h2>
     <ul>
         @for (link of links; track link.name) {
             <li>
                 <a #anchor draggable="false" [href]="link.href" [target]="link.external ? '_blank' : '_self'" rel="noopener"
                    (click)="follow($event)" (dragstart)="$event.preventDefault()">
-                    <img [src]="link.icon" alt="" width="36" height="36" draggable="false">
-                    <span>{{ link.name }}</span>
+                    <span class="square"><img [src]="link.icon" alt="" width="40" height="40" draggable="false"></span>
+                    <span class="name">{{ link.name }}</span>
                 </a>
             </li>
         }

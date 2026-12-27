@@ -1,4 +1,4 @@
-// The water at the end of the page, and what floats in it.
+// The pool at the end of the page, and what floats in it.
 //
 // Each lane is a stretch of surface made of springs side by side, so a push
 // anywhere travels outwards as a wave. Bodies rest partly under it, held up by
@@ -8,13 +8,14 @@ export interface Floater {
     sprite: HTMLCanvasElement;
     width: number;
     height: number;
+    bleed: number;   // how far the picture runs past the body on every side
     lane: 0 | 1;
     x: number;       // where it starts, from the left
     dip: number;     // share of its height under water at rest
     mass: number;
     tether?: number; // pull back towards where it started; without one it drifts off
     lean?: number;   // its tilt at rest, in radians
-    link?: HTMLElement; // real element to keep on top of it
+    link?: HTMLElement; // real element to keep level on top of it
 }
 
 interface Body extends Floater {
@@ -43,6 +44,12 @@ interface Drop {
 const GRAVITY = 1500;
 const STEP = 1 / 120;
 const GAP = 8; // between springs
+
+// Each lane at its surface, clear enough to see into, and below it.
+const WATER = [
+    ['rgb(67 174 189 / 0.62)', '#3fa8b8'],
+    ['rgb(26 114 131 / 0.6)', '#186c7d']
+];
 
 class Surface {
     private lift = new Float32Array(0);
@@ -101,42 +108,44 @@ class Surface {
 
 export class Sea {
     private readonly near: CanvasRenderingContext2D;
-    private readonly far: CanvasRenderingContext2D;
     private readonly layer = document.createElement('canvas').getContext('2d')!;
-    private readonly lanes = [new Surface(4.6, 0), new Surface(7, 2.4)];
+    private readonly lanes = [new Surface(3, 0), new Surface(4.4, 2.4)];
     private bodies: Body[] = [];
     private drops: Drop[] = [];
     private width = 0;
     private height = 0;
+    private floor = 0;
     private sharp = 1;
     private time = 0;
     private owed = 0;
     private last = 0;
     private frame = 0;
+    private hovered: Body | undefined;
     private held: { body: Body; dx: number; dy: number; moved: number } | null = null;
     private pointer = { x: -1e3, y: -1e3, vx: 0, vy: 0, at: 0 };
 
-    // `onRide` hears how the water moves at `mooring`, for whatever is moored there.
+    // `onRide` hears how the water moves at `mooring`, for whatever lies there.
     constructor(
         near: HTMLCanvasElement,
-        far: HTMLCanvasElement,
-        private readonly shape: () => { mooring: number; sun: number },
+        private readonly mooring: () => number,
         private readonly onRide: (rise: number, tilt: number) => void
     ) {
         this.near = near.getContext('2d')!;
-        this.far = far.getContext('2d')!;
     }
 
-    fill(width: number, height: number, levels: [number, number], floaters: Floater[]): void {
+    // `floor` is where the deck begins.
+    fill(width: number, height: number, levels: [number, number], floor: number, floaters: Floater[]): void {
         this.width = width;
         this.height = height;
+        this.floor = floor;
         this.sharp = Math.min(window.devicePixelRatio || 1, 1.75);
-        for (const { canvas } of [this.near, this.far, this.layer]) {
+        for (const { canvas } of [this.near, this.layer]) {
             canvas.width = Math.round(width * this.sharp);
             canvas.height = Math.round(height * this.sharp);
         }
         this.lanes.forEach((lane, i) => lane.fit(width, levels[i]));
         this.held = null;
+        this.hovered = undefined;
         this.drops = [];
         this.bodies = floaters.map(floater => ({
             ...floater,
@@ -173,8 +182,10 @@ export class Sea {
 
     // ---- Hands ----
 
-    find(x: number, y: number): boolean {
-        return !!this.under(x, y);
+    // What is under the pointer, if anything; it rides a little higher for it.
+    hover(x: number, y: number): 'link' | 'toy' | null {
+        this.hovered = this.under(x, y);
+        return !this.hovered ? null : this.hovered.link ? 'link' : 'toy';
     }
 
     grab(x: number, y: number): boolean {
@@ -259,7 +270,8 @@ export class Sea {
         const wet = Math.max(0, Math.min(1, (body.y + body.height / 2 - surface) / body.height));
         const slope = lane.slope(body.x, this.time);
 
-        const sunk = wet / body.dip; // 1 at rest
+        // 1 at rest.
+        const sunk = wet / (body === this.hovered && body.link ? body.dip * 0.4 : body.dip);
         body.vy += (GRAVITY - GRAVITY * Math.min(2.4, sunk)) * STEP;
         body.vy *= Math.exp(-(body.tether ? 9 : 4.4) * Math.min(1.8, sunk) * STEP);
         body.vx -= GRAVITY * slope * 0.16 * wet * STEP;
@@ -303,7 +315,7 @@ export class Sea {
             body.x = Math.max(edge, Math.min(this.width - edge, body.x));
             body.vx *= -0.55;
         }
-        body.y = Math.min(body.y, this.height - body.height * 0.4);
+        body.y = Math.min(body.y, this.floor - body.height * 0.5);
     }
 
     private bump(): void {
@@ -356,39 +368,17 @@ export class Sea {
     // ---- Drawing ----
 
     private draw(): void {
-        const { near, far, sharp, width, height, time } = this;
-        const { mooring, sun } = this.shape();
-        for (const context of [near, far]) {
-            context.setTransform(sharp, 0, 0, sharp, 0, 0);
-            context.clearRect(0, 0, width, height);
-        }
-        this.shimmer(far, sun);
+        const { near, sharp, width, height, time } = this;
+        near.setTransform(sharp, 0, 0, sharp, 0, 0);
+        near.clearRect(0, 0, width, height);
         this.lanes.forEach((_, i) => this.drawLane(i));
 
         const [back] = this.lanes;
+        const mooring = this.mooring();
         this.onRide(back.at(mooring, time) - back.level, Math.atan(back.slope(mooring, time)) * 0.9);
-        for (const { link, x, y, angle } of this.bodies) {
-            if (link) link.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) rotate(${angle}rad)`;
+        for (const { link, x, y } of this.bodies) {
+            if (link) link.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
         }
-    }
-
-    // Sun and city lights broken up on the far water.
-    private shimmer(context: CanvasRenderingContext2D, sun: number): void {
-        const top = this.height * 0.5;
-        const deep = this.lanes[0].level + 20 - top;
-        for (let i = 0; i < 74; i++) {
-            const down = (i * 0.618034) % 1;
-            const onSun = i % 3 !== 0;
-            const spread = onSun ? 30 + down * 120 : this.width * 0.5;
-            const x = (onSun ? sun : this.width / 2) + spread * Math.sin(i * 12.9898) + Math.sin(this.time * 0.9 + i) * 5;
-            const long = (onSun ? 16 + down * 46 : 8 + down * 20) * (0.55 + 0.45 * Math.sin(this.time * 1.7 + i * 2.3));
-            context.globalAlpha = onSun ? 0.62 : 0.4;
-            context.fillStyle = onSun ? '#ffe2b0' : ['#ff7fb2', '#7ff0e6', '#ffc58f'][Math.floor(i / 3) % 3];
-            context.beginPath();
-            context.roundRect(x - long / 2, top + 5 + down * down * deep, long, 1.6 + down * 2.4, 2);
-            context.fill();
-        }
-        context.globalAlpha = 1;
     }
 
     private drawLane(index: number): void {
@@ -404,7 +394,8 @@ export class Sea {
             layer.rotate(body.angle);
             const give = Math.max(-0.22, Math.min(0.22, body.squash));
             layer.scale(1 + give, 1 - give);
-            layer.drawImage(body.sprite, -body.width / 2, -body.height / 2, body.width, body.height);
+            layer.drawImage(body.sprite, -body.width / 2 - body.bleed, -body.height / 2 - body.bleed,
+                body.width + body.bleed * 2, body.height + body.bleed * 2);
             layer.restore();
         }
 
@@ -426,41 +417,29 @@ export class Sea {
         near.restore();
 
         // Wet: first the shade it casts, then itself in slices, each shifted a
-        // little further by the water the deeper it lies.
+        // little by the water over it.
         near.save();
         near.clip(water);
-        if (index === 1) {
-            const bed = near.createLinearGradient(0, lane.level - 30, 0, height);
-            bed.addColorStop(0, '#2f7fb0');
-            bed.addColorStop(1, '#1b1d50');
-            near.fillStyle = bed;
-            near.fillRect(0, lane.level - 60, width, height);
-        }
         for (const body of afloat) {
             const shade = near.createRadialGradient(0, 0, 0, 0, 0, 1);
-            shade.addColorStop(0, 'rgb(10 14 60 / 0.42)');
-            shade.addColorStop(1, 'rgb(10 14 60 / 0)');
+            shade.addColorStop(0, 'rgb(4 36 46 / 0.3)');
+            shade.addColorStop(1, 'rgb(4 36 46 / 0)');
             near.save();
-            near.translate(body.x + Math.sin(time * 1.6 + body.home) * 3, body.y + body.height * 0.66);
-            near.scale(body.width * 0.66, body.height * 0.34);
+            near.translate(body.x - 5 + Math.sin(time * 1.6 + body.home) * 2, body.y + body.height * 0.62);
+            near.scale(body.width * 0.6, body.height * 0.2);
             near.fillStyle = shade;
             near.fillRect(-1, -1, 2, 2);
             near.restore();
         }
-        const slice = 3;
-        const lowest = Math.min(height, lane.level + 190);
+        const slice = 1.5;
+        const lowest = Math.min(this.floor, lane.level + 130);
         for (let y = lane.level - 60; y < lowest; y += slice) {
-            const depth = Math.max(0, Math.min(1, (y - lane.level + 8) / 26));
-            const bend = depth * (3.2 * Math.sin(y * 0.13 + time * 3.3) + 2.2 * Math.sin(y * 0.052 - time * 2.1));
-            // Things look shallower than they are.
-            const source = lane.level + (y - lane.level) * (y > lane.level ? 1.1 : 1);
-            if (source * sharp + slice > layer.canvas.height) break;
-            near.drawImage(layer.canvas, 0, source * sharp, layer.canvas.width, slice * sharp, bend, y, width, slice + 0.4);
+            const depth = Math.max(0, Math.min(1, (y - lane.level + 6) / 22));
+            const bend = depth * (1.7 * Math.sin(y * 0.16 + time * 3.1) + 0.9 * Math.sin(y * 0.06 - time * 2));
+            near.drawImage(layer.canvas, 0, y * sharp, layer.canvas.width, slice * sharp, bend, y, width, slice + 0.3);
         }
-        const tint = near.createLinearGradient(0, lane.level - 10, 0, index ? lane.level + 150 : this.lanes[1].level + 20);
-        const [clear, deep] = index
-            ? ['rgb(44 170 190 / 0.42)', 'rgb(32 44 120 / 0.9)']
-            : ['rgb(88 186 200 / 0.5)', 'rgb(47 118 170 / 0.98)'];
+        const [clear, deep] = WATER[index];
+        const tint = near.createLinearGradient(0, lane.level - 6, 0, lane.level + 74);
         tint.addColorStop(0, clear);
         tint.addColorStop(1, deep);
         near.fillStyle = tint;
@@ -468,17 +447,17 @@ export class Sea {
         this.drawDrops(near, index, true);
         near.restore();
 
-        // Light along the crest, warm from the sky.
+        // One soft light along the crest, as on the hills.
         near.lineJoin = 'round';
-        near.strokeStyle = 'rgb(255 236 226 / 0.85)';
-        near.lineWidth = 2.4;
-        near.stroke(crest);
         near.save();
-        near.translate(0, 6);
-        near.strokeStyle = 'rgb(255 150 180 / 0.35)';
-        near.lineWidth = 5;
+        near.translate(0, 3);
+        near.strokeStyle = 'rgb(255 255 255 / 0.14)';
+        near.lineWidth = 7;
         near.stroke(crest);
         near.restore();
+        near.strokeStyle = 'rgb(255 255 255 / 0.55)';
+        near.lineWidth = 2;
+        near.stroke(crest);
         this.drawDrops(near, index, false);
     }
 
