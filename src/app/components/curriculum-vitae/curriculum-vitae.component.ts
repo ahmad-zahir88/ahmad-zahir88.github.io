@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, NgZone, afterNextRender, inject, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, NgZone, afterNextRender, inject, signal, viewChild } from '@angular/core';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { AreaComponent } from '../area/area.component';
@@ -14,6 +14,9 @@ gsap.registerPlugin(ScrollTrigger);
 })
 export class CurriculumVitaeComponent {
     protected readonly areas = AREAS;
+
+    // Whoever has landed once needs no telling.
+    protected readonly landed = signal(false);
 
     // The bright ones are where each degree starts and where they end.
     protected readonly stars = [

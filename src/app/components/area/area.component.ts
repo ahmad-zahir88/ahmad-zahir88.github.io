@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, NgZone, afterNextRender, inject, input, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, NgZone, afterNextRender, inject, input, output, signal, viewChild } from '@angular/core';
 import { gsap } from 'gsap';
 import { Area, PointIcon } from '../curriculum-vitae/areas';
 import { FlightComponent } from '../flight/flight.component';
@@ -51,6 +51,10 @@ export class AreaComponent {
 
     // Whether to point out that the planet can be landed on.
     readonly hint = input(false);
+    readonly visited = output<void>();
+
+    // The page has come halfway past the planet.
+    protected readonly passing = signal(false);
 
     protected readonly current = signal(0);
     protected readonly toolIcons = TOOL_ICONS;
@@ -83,9 +87,18 @@ export class AreaComponent {
                 this.stand();
             });
             resize.observe(this.ground().nativeElement);
+            // The name sits in the middle of the planet.
+            const halfway = new IntersectionObserver(entries => {
+                const { isIntersecting, boundingClientRect } = entries.at(-1)!;
+                if (!isIntersecting && boundingClientRect.top > 0) return;
+                this.passing.set(true);
+                halfway.disconnect();
+            }, { rootMargin: '0px 0px -50%' });
+            if (this.hint()) halfway.observe(this.host.querySelector('.globe h2')!);
             this.listen();
             destroyRef.onDestroy(() => {
                 resize.disconnect();
+                halfway.disconnect();
                 this.quit.abort();
                 this.journey?.kill();
                 this.slide?.kill();
@@ -102,6 +115,7 @@ export class AreaComponent {
         const from = planet.frame();
         const start = this.flight?.lend();
         this.visiting = true;
+        this.visited.emit();
         this.leaving = false;
         this.arrived = false;
         this.current.set(0);

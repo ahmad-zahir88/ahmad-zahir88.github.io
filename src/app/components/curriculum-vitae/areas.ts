@@ -129,7 +129,7 @@ export const AREAS: Area[] = [
     },
     {
         id: 'ai',
-        name: 'AI & ML',
+        name: 'AI\u00a0&\u00a0ML',
         faces: [
             {
                 name: 'Background',

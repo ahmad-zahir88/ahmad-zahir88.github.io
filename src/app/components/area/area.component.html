@@ -1,15 +1,12 @@
 <div class="globe" data-flight="orbit" [attr.data-orbit]="area().orbit">
     <app-planet [look]="area().look" (tapped)="land()" />
     <h2>
-        <button type="button" class="title" (click)="land()">
-            {{ area().name }}<span class="unseen">, land on this planet</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 V 15 M6.500 10 L 12 15.500 L 17.500 10 M4 20.500 H 20" /></svg>
-        </button>
+        <button type="button" class="title" [attr.data-glow]="area().name" (click)="land()">{{ area().name }}<span class="unseen">, land on this planet</span></button>
     </h2>
 </div>
 
 @if (hint()) {
-    <p class="note" aria-hidden="true">
+    <p class="note" [class.shown]="passing()" aria-hidden="true">
         Go on, land on it
         <svg viewBox="0 0 90 50" aria-hidden="true"><path d="M86 8 C 64 44 34 46 6 26 M10 42 L 5 25 L 22 20" /></svg>
     </p>

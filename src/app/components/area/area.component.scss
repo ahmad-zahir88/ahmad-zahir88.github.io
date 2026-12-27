@@ -2,6 +2,7 @@
     --cream: #fff6e2;
     --cream-soft: #f1ead9;
     --ink: #10243a;
+    --glow: 0 0 0.14em #ffe066, 0 0 0.3em #ffd24a, 0 0 0.6em #ffb52e, 0 0 1.1em #ff9d2e;
     position: relative;
     display: grid;
     grid-template-columns: 100%;
@@ -69,55 +70,47 @@ button:focus-visible, .face:focus-visible{
     clip-path: inset(50%);
 }
 
-// The name on a planet is the button that lands on it, made like the red one
-// on the hill: a cap that goes down when pressed.
+// The name on a planet is lit from within, and is the way down to it.
 .title{
     position: relative;
     isolation: isolate;
-    display: flex;
-    align-items: center;
-    gap: 0.45em;
-    padding: 0.42em 0.7em 0.46em 0.8em;
-    border-radius: 0.55em;
-    background: linear-gradient(#ffec9e, #ffd24a);
-    box-shadow: 0 0.16em 0 #b9771a, 0 0.45em 0.9em rgb(6 8 30 / 0.55);
-    color: var(--ink);
-    font-size: clamp(1.5rem, 2.4vw, 2.3rem);
-    font-weight: 800;
-    line-height: 1;
-    white-space: nowrap;
-    transition: translate 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    color: var(--cream);
+    // Only a tight dark edge, so that the glow behind still shows around it.
+    text-shadow: 0 0 0.05em rgb(6 8 30 / 0.9), 0 0.03em 0.1em rgb(6 8 30 / 0.75);
+    transition: scale 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 
-    svg{
-        width: 0.95em;
-        fill: none;
-        stroke: currentColor;
-        stroke-width: 2.8;
-        stroke-linecap: round;
-        stroke-linejoin: round;
-    }
-
-    // Its light on the planet around it.
     &::after{
-        content: '';
+        content: attr(data-glow);
+        content: attr(data-glow) / '';
         position: absolute;
         z-index: -1;
         inset: 0;
-        border-radius: inherit;
-        box-shadow: 0 0 1.3em 0.35em rgb(255 190 70 / 0.8);
+        padding: inherit;
+        color: transparent;
+        text-shadow: var(--glow);
+        opacity: 0.85;
         animation: beckon 1.9s ease-in-out infinite alternate;
+        transition: opacity 0.3s;
         pointer-events: none;
     }
 
-    &:hover{
-        translate: 0 -0.07em;
-        box-shadow: 0 0.23em 0 #b9771a, 0 0.6em 1.1em rgb(6 8 30 / 0.55);
-    }
+    &:hover, &:focus-visible{
+        scale: 1.05;
 
-    &:active{
-        translate: 0 0.12em;
-        box-shadow: 0 0.04em 0 #b9771a, 0 0.2em 0.5em rgb(6 8 30 / 0.55);
+        &::after{
+            opacity: 1;
+            animation: none;
+        }
     }
+}
+
+.title{
+    display: block;
+    width: min-content;
+    padding: 0.2em 0.4em;
+    font-size: clamp(2.25rem, 5vw, 4.75rem);
+    font-weight: 800;
+    line-height: 0.98;
 }
 
 :host > .note{
@@ -126,6 +119,12 @@ button:focus-visible, .face:focus-visible{
     left: calc(6vw + min(62vw, 104svh) * 0.96);
     top: 27%;
     color: var(--cream);
+    opacity: 0;
+    transition: opacity 0.5s;
+
+    &.shown{
+        opacity: 1;
+    }
 
     svg{
         position: absolute;
@@ -570,10 +569,6 @@ dialog app-smoke{
         h3{
             font-size: calc(var(--r) * 0.074);
         }
-    }
-
-    .title{
-        font-size: clamp(1.15rem, 5vw, 1.6rem);
     }
 
     :host > .note{
