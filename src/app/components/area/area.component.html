@@ -92,8 +92,10 @@
                     <ul class="patches">
                         @for (certificate of face.certificates; track certificate.name) {
                             <li class="spot">
-                                <app-patch [design]="certificate.patch" />
-                                <h3>{{ certificate.name }}</h3>
+                                <a [href]="certificate.url" target="_blank" rel="noopener" draggable="false" (click)="follow($event)">
+                                    <app-patch [design]="certificate.patch" />
+                                    <h3>{{ certificate.name }}</h3>
+                                </a>
                                 <p class="when">{{ certificate.when }}</p>
                             </li>
                         }

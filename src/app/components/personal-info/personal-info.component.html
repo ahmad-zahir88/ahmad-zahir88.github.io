@@ -2,8 +2,23 @@
     <header id="title-rig">
         <div id="title">
             <h1>Ahmad Zahir Rabbani</h1>
-            <p class="role">Information Security Lead &amp; Software Engineer</p>
-            <p class="tagline">I build web platforms, then try to break in before anyone else does.</p>
+            <p class="hook">Curious by default.</p>
+            <p class="role">Security Lead &amp; Software Engineer</p>
+            <ul id="badges" role="list">
+                @for (badge of badges; track badge.name) {
+                    <li>
+                        @if (badge.url) {
+                            <a [href]="badge.url" target="_blank" rel="noopener">
+                                <app-patch [design]="badge.patch" />
+                                <span class="label">{{ badge.name }}</span>
+                            </a>
+                        } @else {
+                            <app-patch [design]="badge.patch" />
+                            <span class="label">{{ badge.name }}</span>
+                        }
+                    </li>
+                }
+            </ul>
         </div>
     </header>
 
@@ -81,8 +96,8 @@
                 <div id="front-hill" class="hill" aria-hidden="true"></div>
                 <section id="about" aria-labelledby="about-heading">
                     <h2 id="about-heading">About me</h2>
-                    <p class="lead">Software engineer with 4+ years building web platforms in Laravel and Angular. Since October 2025 I also lead information security.</p>
-                    <p class="credential">AWS Certified Security – Specialty.</p>
+                    <p>I have a soft spot for odd ideas. Show me how something works and I’ll wonder what else it could do.</p>
+                    <p>For work, I build web platforms, then try to break in before anyone else does.</p>
                 </section>
             </div>
         </div>

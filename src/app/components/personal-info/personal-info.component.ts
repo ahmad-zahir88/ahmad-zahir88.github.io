@@ -2,9 +2,12 @@ import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, NgZone, 
 import { gsap } from 'gsap';
 import { Observer } from 'gsap/Observer';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { AWS_SECURITY, Certificate } from '../curriculum-vitae/areas';
 import { Homeward } from '../homeward/homeward.component';
+import { PatchComponent } from '../patch/patch.component';
 import { RocketComponent } from '../rocket/rocket.component';
 import { SmokeComponent } from '../smoke/smoke.component';
+import { isSmallScreen } from '../../small-screen';
 
 gsap.registerPlugin(Observer, ScrollTrigger);
 
@@ -34,7 +37,7 @@ const REST_MS = 700;
     templateUrl: './personal-info.component.html',
     styleUrls: ['./personal-info.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [RocketComponent, SmokeComponent]
+    imports: [PatchComponent, RocketComponent, SmokeComponent]
 })
 export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
     private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -47,6 +50,18 @@ export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
 
     // Set while there is a rocket to raise.
     private ignite?: () => void;
+
+    protected readonly badges: (Pick<Certificate, 'name' | 'patch'> & { url?: string })[] = [
+        {
+            name: 'INTP', url: 'https://www.16personalities.com/intp-personality',
+            patch: { above: 'PERSONALITY', below: 'TYPE', motif: 'word', word: 'INTP', field: '#6b3f8f', edge: '#ffe066', thread: '#fff3d6' }
+        },
+        AWS_SECURITY,
+        {
+            name: '4+ years in software',
+            patch: { above: 'YEARS IN', below: 'SOFTWARE', motif: 'word', word: '4+', field: '#b8352f', edge: '#fff3d6', thread: '#fff3d6' }
+        }
+    ];
 
     // Weighted to the left on load to balance the sun on the right.
     readonly cloudLayers: { name: string; clouds: Cloud[] }[] = [
@@ -92,6 +107,11 @@ export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
             return `${window.innerWidth / 2 - rig.offsetLeft}px ${screen() - rig.offsetTop}px`;
         };
         hostEl.classList.add('motion');
+        // How far the job title moves up once the hook above it has gone.
+        const closeUp = () => {
+            const role = q('.role')[0] as HTMLElement;
+            return (q('.hook')[0] as HTMLElement).offsetTop - role.offsetTop;
+        };
 
         // ---- Stepped intro: plays scene to scene, never scrubbed ----
         const intro = gsap.timeline({ paused: true, defaults: { duration: 1.2, ease: 'power3.inOut' } });
@@ -99,11 +119,13 @@ export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
              // The camera drops: hills rise into frame and the name recedes.
              .fromTo(q('.hill-rig'), { y: () => screen() * 0.7 }, { y: 0, stagger: 0.08 }, 'sky')
              .fromTo(q('#rocket-rig'), { y: () => screen() * 0.7 }, { y: 0 }, 'sky')
-             .to(q('#title-rig'), { scale: 0.7, y: () => -screen() * 0.18 }, 'sky')
+             .to(q('#title-rig'), { scale: 0.7, y: () => -screen() * (isSmallScreen() ? 0.31 : 0.27) }, 'sky')
+             .to(q('.role'), { y: closeUp }, 'sky')
+             .fromTo(q('#badges'), { autoAlpha: 0, y: () => closeUp() + 40 }, { autoAlpha: 1, y: closeUp, duration: 0.8, ease: 'power3.out' }, 'sky+=0.6')
              .to(q('#sun-rig'), { y: () => -screen() * 0.05 }, 'sky')
              .to(q('#clouds-far'), { y: () => -screen() * 0.08 }, 'sky')
              .to(q('#clouds-near'), { y: () => -screen() * 0.16 }, 'sky')
-             .to(q('.scroll-hint, .tagline'), { autoAlpha: 0, duration: 0.4 }, 'sky')
+             .to(q('.scroll-hint, .hook'), { autoAlpha: 0, duration: 0.4 }, 'sky')
              // Out of reach of the Tab key until it can be seen.
              .fromTo(q('#red-button, #dare'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3 }, 'sky+=0.8')
              .addLabel('hills')
@@ -131,7 +153,7 @@ export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
                 }
             }
         });
-        launch.to(q('#title'), { autoAlpha: 0, duration: 2 }, 0)
+        launch.to(q('#title, #badges'), { autoAlpha: 0, duration: 2 }, 0)
               .to(q('#red-button, #cue'), { autoAlpha: 0, duration: 1.2 }, 0.3)
               // Away it goes: small and nearly out of frame by the time the
               // hills are gone, which leaves the middle to the quote.

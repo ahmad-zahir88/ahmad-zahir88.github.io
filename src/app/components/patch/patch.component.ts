@@ -3,7 +3,8 @@ import { Component, input } from '@angular/core';
 export interface PatchDesign {
     above: string;
     below: string;
-    motif: 'shield' | 'blocks' | 'prompt' | 'padlock';
+    motif: 'shield' | 'blocks' | 'prompt' | 'padlock' | 'word';
+    word?: string; // for the motif of that name
     field: string;
     edge: string;
     thread: string;
@@ -55,6 +56,9 @@ let nextId = 0;
                         <rect x="-40" y="-28" width="80" height="56" rx="7" stroke-width="4" [attr.fill]="design().edge" />
                         <path fill="none" stroke-width="7" d="M -23 -13 L -8 1 L -23 15 M 2 15 H 22" />
                     }
+                    @case ('word') {
+                        <text class="word" stroke="none" y="17" [style.font-size.px]="design().word!.length > 2 ? 46 : 62">{{ design().word }}</text>
+                    }
                     @case ('padlock') {
                         <path fill="none" stroke-width="8" d="M -17 -4 V -18 A 17 17 0 0 1 17 -18 V -4" />
                         <rect x="-28" y="-5" width="56" height="43" rx="6" stroke="none" />
@@ -78,6 +82,13 @@ let nextId = 0;
         .letters{
             font: 700 13.5px 'Bricolage Grotesque', 'Inter', system-ui, sans-serif;
             letter-spacing: 0.06em;
+            text-anchor: middle;
+        }
+
+        .word{
+            font-family: 'Bricolage Grotesque', 'Inter', system-ui, sans-serif;
+            font-weight: 800;
+            letter-spacing: -0.03em;
             text-anchor: middle;
         }
     `,

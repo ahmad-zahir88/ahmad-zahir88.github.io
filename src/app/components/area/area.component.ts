@@ -57,6 +57,7 @@ export class AreaComponent {
     protected readonly passing = signal(false);
 
     protected readonly current = signal(0);
+    private slid = false;
     protected readonly toolIcons = TOOL_ICONS;
     protected readonly pointIcons = POINT_ICONS;
 
@@ -237,6 +238,12 @@ export class AreaComponent {
         this.flight?.reclaim();
     }
 
+    // Turning the planet by a certificate is not a click on it.
+    protected follow(event: MouseEvent): void {
+        // One made with the keyboard always is; it has no `detail`.
+        if (this.slid && event.detail) event.preventDefault();
+    }
+
     // Sliding with a finger, a mouse or a trackpad.
     private listen(): void {
         const dialog = this.ground().nativeElement;
@@ -247,7 +254,8 @@ export class AreaComponent {
 
         dialog.addEventListener('pointerdown', e => {
             if (e.button || e.ctrlKey || this.leaving) return;
-            if ((e.target as Element).closest('button, video, a')) return;
+            if ((e.target as Element).closest('button, video')) return;
+            this.slid = false;
             // Once down, a slide need not wait for the dust to settle.
             if (this.journey?.isActive()) {
                 if (this.journey.time() < 2) return;
@@ -263,6 +271,7 @@ export class AreaComponent {
             const across = Math.abs(e.clientX - held.x);
             const along = Math.abs(e.clientY - held.y);
             held.moved = Math.max(held.moved, across, along);
+            this.slid ||= held.moved > 6;
             // A finger going up or down is scrolling, not sliding.
             if (!held.way && held.moved > 6) held.way = e.pointerType === 'touch' && along > across ? 'along' : 'across';
             if (held.way !== 'across') return;

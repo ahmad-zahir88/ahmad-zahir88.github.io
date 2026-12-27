@@ -13,6 +13,7 @@ export type PointIcon = 'certificate' | 'search' | 'shield';
 export interface Certificate {
     name: string;
     when: string;
+    url: string; // where it can be verified
     patch: PatchDesign;
 }
 
@@ -33,6 +34,13 @@ export interface Area {
 }
 
 const FIRM = 'Government-accredited Tech Firm';
+
+// Also worn on the opening screen.
+export const AWS_SECURITY: Certificate = {
+    name: 'AWS Certified Security – Specialty', when: 'Jun 2026',
+    url: 'https://www.credly.com/badges/6a6f6106-186b-41c3-b746-5dda8a2fa774/public_url',
+    patch: { above: 'AWS SECURITY', below: 'SPECIALTY', motif: 'shield', field: '#10243a', edge: '#ff7a2f', thread: '#ffe066' }
+};
 
 export const AREAS: Area[] = [
     {
@@ -55,20 +63,20 @@ export const AREAS: Area[] = [
                 name: 'Certifications',
                 kind: 'patches',
                 certificates: [
-                    {
-                        name: 'AWS Certified Security – Specialty', when: 'Jun 2026',
-                        patch: { above: 'AWS SECURITY', below: 'SPECIALTY', motif: 'shield', field: '#10243a', edge: '#ff7a2f', thread: '#ffe066' }
-                    },
+                    AWS_SECURITY,
                     {
                         name: 'AWS Certified Solutions Architect – Associate', when: 'Feb 2026',
+                        url: 'https://www.credly.com/badges/7d886642-4d31-407c-96a7-b6e9c37e9888/public_url',
                         patch: { above: 'SOLUTIONS ARCHITECT', below: 'ASSOCIATE', motif: 'blocks', field: '#1d56ad', edge: '#f4efe6', thread: '#f4efe6' }
                     },
                     {
                         name: 'Udacity Ethical Hacking Nanodegree', when: 'Aug 2025',
+                        url: 'https://www.udacity.com/certificate/e/ea948d34-f938-11ef-9fc8-1b5321f1a9a7',
                         patch: { above: 'ETHICAL HACKING', below: 'NANODEGREE', motif: 'prompt', field: '#11804a', edge: '#10243a', thread: '#d9fff6' }
                     },
                     {
                         name: 'ISC2 Certified in Cybersecurity (CC)', when: 'Sep 2024',
+                        url: 'https://www.credly.com/badges/debc0638-d65e-489d-a8ec-0140f49e6bc2/public_url',
                         patch: { above: 'CYBERSECURITY', below: 'ISC2 CC', motif: 'padlock', field: '#b8352f', edge: '#ffe066', thread: '#fff3d6' }
                     }
                 ]
