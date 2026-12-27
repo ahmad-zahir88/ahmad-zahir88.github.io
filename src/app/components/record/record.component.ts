@@ -12,14 +12,14 @@ gsap.registerPlugin(ScrollTrigger);
     host: { role: 'region', 'aria-labelledby': 'languages-heading' }
 })
 export class RecordComponent {
-    // Best known first.
+    // Read across: the ones from home go on the left, the learnt ones on the right.
     protected readonly languages = [
         { code: 'id', name: 'Indonesian', hello: 'Halo', level: 'Native' },
         { code: 'en', name: 'English', hello: 'Hello', level: 'Proficient' },
-        { code: 'ms', name: 'Malay', hello: 'Apa khabar', level: 'Advanced' },
+        { code: 'jv', name: 'Javanese', hello: 'Sugeng rawuh', level: 'Native' },
         { code: 'ar', name: 'Arabic', hello: 'مرحبا', level: 'Intermediate' },
-        { code: 'fr', name: 'French', hello: 'Bonjour', level: 'Intermediate' },
-        { code: 'jv', name: 'Javanese', hello: 'Sugeng rawuh', level: 'Basic, mostly listening' }
+        { code: 'ms', name: 'Malay', hello: 'Apa khabar', level: 'Advanced' },
+        { code: 'fr', name: 'French', hello: 'Bonjour', level: 'Intermediate' }
     ];
 
     protected readonly grooves = Array.from({ length: 19 }, (_, i) => 84 + i * 6);
