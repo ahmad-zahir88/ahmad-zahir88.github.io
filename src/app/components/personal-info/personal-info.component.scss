@@ -210,9 +210,20 @@
 
     p{
         margin: 0;
+        color: #eaf6ef;
+    }
+
+    .lead{
+        font-size: clamp(1.15rem, 1.7vw, 1.6rem);
+        font-weight: 500;
+        line-height: 1.4;
+        text-wrap: pretty;
+    }
+
+    .credential{
+        margin-top: 1rem;
         font-size: clamp(1rem, 1.25vw, 1.15rem);
         line-height: 1.6;
-        color: #eaf6ef;
     }
 }
 
