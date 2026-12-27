@@ -2,6 +2,7 @@ import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, NgZone, 
 import { gsap } from 'gsap';
 import { Observer } from 'gsap/Observer';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { Homeward } from '../homeward/homeward.component';
 import { RocketComponent } from '../rocket/rocket.component';
 import { SmokeComponent } from '../smoke/smoke.component';
 
@@ -38,6 +39,7 @@ const REST_MS = 700;
 export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
     private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
     private readonly zone = inject(NgZone);
+    private readonly homeward = inject(Homeward);
     private mm?: gsap.MatchMedia;
 
     @ViewChild('stage') stage!: ElementRef<HTMLElement>;
@@ -171,7 +173,7 @@ export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
             climbed = window.scrollY;
             blast = Math.max(0, blast - seconds);
             // Lit once the rocket is on its way up from behind the hill.
-            if (scene < SCENES.length - 1 || intro.time() < intro.labels['hills'] + 0.1) return;
+            if (this.homeward.flying || scene < SCENES.length - 1 || intro.time() < intro.labels['hills'] + 0.1) return;
             const at = nozzle.getBoundingClientRect();
             const box = this.stage.nativeElement.getBoundingClientRect();
             if (at.bottom < -20 || box.bottom < 0) return;
@@ -251,7 +253,10 @@ export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
             else open();
         };
 
+        this.homeward.arrive = rewind;
+
         const step = (dir: 1 | -1, fromWheel: boolean) => {
+            if (this.homeward.flying) return;
             const now = performance.now();
             const freshGesture = !fromWheel || now - lastEvent > GESTURE_GAP_MS || (locked && now - restedAt > REST_MS);
             lastEvent = now;
@@ -326,6 +331,7 @@ export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
             observer.kill();
             gsap.ticker.remove(exhaust);
             this.ignite = undefined;
+            this.homeward.arrive = undefined;
             window.removeEventListener('keydown', onKey);
             window.removeEventListener('scroll', onScroll);
             lock(false);

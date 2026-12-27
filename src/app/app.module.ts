@@ -6,6 +6,7 @@ import { CurriculumVitaeComponent } from './components/curriculum-vitae/curricul
 import { PersonalInfoComponent } from './components/personal-info/personal-info.component';
 import { ContactMeComponent } from './components/contact-me/contact-me.component';
 import { FlightComponent } from './components/flight/flight.component';
+import { HomewardComponent } from './components/homeward/homeward.component';
 
 @NgModule({
   declarations: [
@@ -17,7 +18,8 @@ import { FlightComponent } from './components/flight/flight.component';
     CurriculumVitaeComponent,
     PersonalInfoComponent,
     ContactMeComponent,
-    FlightComponent
+    FlightComponent,
+    HomewardComponent
   ],
   providers: [],
   bootstrap: [AppComponent]

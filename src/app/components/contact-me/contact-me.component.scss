@@ -129,19 +129,150 @@
     pointer-events: none;
 }
 
+// A plank with a little thickness to it, seen from above and to the left. The
+// far end is the one over the water; --dip bends it down, in degrees.
 .board{
+    --wide: 5rem;
+    --long: 23svh;
+    --thick: 0.7rem;
     position: absolute;
+    z-index: 6;
     right: 6vw;
-    bottom: 35%;
-    width: 4.25rem;
+    bottom: 2.8%;
+    width: var(--wide);
     height: 17svh;
-    border-radius: 0.4rem 0.4rem 0.2rem 0.2rem;
-    // A red tip and grip strips, so that it is not taken for another link.
+    padding: 0;
+    border: 0;
+    background: none;
+    perspective: 34rem;
+    perspective-origin: -60% -20%;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+
+    &:disabled{
+        cursor: auto;
+    }
+
+    &:focus-visible{
+        outline: 3px solid #ffe066;
+        outline-offset: 6px;
+        border-radius: 0.4rem;
+    }
+}
+
+.stand{
+    position: absolute;
+    left: 8%;
+    right: 8%;
+    bottom: -0.55rem;
+    height: 1.5rem;
+    border-radius: 0.3rem;
+    background: linear-gradient(#6f7a8c, #434c5e);
+    box-shadow: -0.7rem 0.5rem 0.9rem rgb(90 60 0 / 0.35);
+}
+
+.plank{
+    position: absolute;
+    left: 0;
+    bottom: 0.4rem;
+    width: 100%;
+    height: var(--long);
+    transform-style: preserve-3d;
+    transform-origin: 50% 100%;
+    transform: rotateX(calc(38deg + var(--dip, 0) * 1deg));
+
+    // Its shadow on the water.
+    &::before{
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: 0.5rem;
+        background: rgb(6 40 50 / 0.4);
+        filter: blur(0.5rem);
+        transform: translate3d(-1rem, 1.2rem, -2rem);
+    }
+}
+
+.face{
+    position: absolute;
+    display: block;
+}
+
+.top{
+    inset: 0;
+    border-radius: 0.55rem 0.55rem 0 0;
+    overflow: hidden;
     background:
-        linear-gradient(#e2483d, #c23a31) top / 100% 0.9rem no-repeat,
-        repeating-linear-gradient(transparent 0 0.55rem, rgb(16 36 58 / 0.12) 0.55rem 0.7rem),
-        linear-gradient(#fff, #e9eff2);
-    box-shadow: -0.8rem 0.6rem 1rem rgb(6 40 50 / 0.4);
+        repeating-linear-gradient(transparent 0 0.75rem, rgb(16 36 58 / 0.12) 0.75rem 0.95rem),
+        linear-gradient(#fff, #e6edf0);
+}
+
+.tip{
+    position: absolute;
+    inset: 0 0 auto;
+    height: 1.6rem;
+    background: linear-gradient(#ea5549, #d23e34);
+}
+
+.side{
+    left: 0;
+    top: 0.4rem;
+    bottom: 0;
+    width: var(--thick);
+    background: linear-gradient(#a82a22 1.2rem, #b4c3cb 1.2rem);
+    transform-origin: 0 50%;
+    transform: rotateY(90deg);
+}
+
+.near{
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--thick);
+    background: #9fb0ba;
+    transform-origin: 50% 100%;
+    transform: rotateX(90deg);
+}
+
+// On the deck, where nothing floats over it.
+.pool > .note{
+    position: absolute;
+    z-index: 6;
+    right: calc(6vw + 9.5rem);
+    bottom: 4%;
+    margin: 0;
+    translate: 0 50%;
+    max-width: 24rem;
+    color: #10243a;
+    opacity: 0;
+    transition: opacity 0.4s;
+    pointer-events: none;
+
+    &.shown{
+        opacity: 1;
+    }
+
+    svg{
+        position: absolute;
+        left: calc(100% + 0.4rem);
+        top: calc(50% - 1rem);
+        width: 3.2rem;
+    }
+}
+
+.grip{
+    position: absolute;
+    // Under the links, which come later: a click on one is never lost to it.
+    z-index: 5;
+    top: 0;
+    left: 0;
+    display: none;
+    touch-action: none;
+
+    &.ready{
+        display: block;
+    }
 }
 
 // Before the water is running, or without it, a plain heading and links.
@@ -241,8 +372,19 @@ a{
     }
 
     .board{
-        width: 3rem;
+        --wide: 3.5rem;
+        --long: 15svh;
+        --thick: 0.5rem;
         height: 11svh;
+    }
+
+    .pool > .note{
+        right: calc(6vw + 7rem);
+        width: 10rem;
+
+        svg{
+            width: 2.2rem;
+        }
     }
 }
 

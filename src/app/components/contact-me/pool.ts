@@ -7,9 +7,11 @@ import { Water } from './water';
 //   link    holds still under the pointer so it can be clicked; goes where it
 //           is dragged, then drifts home
 //   toy     goes wherever it is pushed
+//   rocket  heavy, and drawn by whoever flies it; the only one that can be
+//           lifted out of the water
 
 export interface Floater extends Toy {
-    kind: 'letter' | 'link' | 'toy';
+    kind: 'letter' | 'link' | 'toy' | 'rocket';
     x: number;    // where it belongs
     y: number;
     dip: number;  // share of its height under water
@@ -27,6 +29,7 @@ interface Body extends Floater {
     adrift: number; // seconds since it was let go
     trail: number;
     squash: number;
+    falling?: number; // the height it comes down at, once let go in the air
 }
 
 interface Drop {
@@ -44,6 +47,15 @@ interface Area {
     width: number;
 }
 
+// Looks after the rocket.
+export interface Crew {
+    aboard(): boolean; // whether it has come down in the pool yet
+    // Where it is now: its middle, how far that is from where it came down.
+    ride(at: { x: number; y: number }, from: { x: number; y: number }, tilt: number, out: boolean): void;
+    // Offered the rocket where it was let go; true to keep it.
+    catch(x: number, y: number): boolean;
+}
+
 export class Pool {
     private readonly context: CanvasRenderingContext2D;
     private bodies: Body[] = [];
@@ -53,16 +65,15 @@ export class Pool {
     private time = 0;
     private last = 0;
     private frame = 0;
+    private kept = false; // the rocket is on the board, out of our hands
     private hovered?: Body;
     private held?: { body: Body; dx: number; dy: number; fromX: number; fromY: number; moved: number };
     private pointer = { x: 0, y: 0, vx: 0, vy: 0, at: 0, run: 0 };
 
-    // `rock` hears how the water moves the rocket moored at `mooring`.
     constructor(
         private readonly canvas: HTMLCanvasElement,
         private readonly water: Water | null,
-        private readonly mooring: () => { x: number; y: number } | null,
-        private readonly rock: (rise: number, tilt: number) => void
+        private readonly crew: Crew
     ) {
         this.context = canvas.getContext('2d')!;
     }
@@ -75,6 +86,7 @@ export class Pool {
         this.water?.fit();
         this.held = this.hovered = undefined;
         this.drops = [];
+        this.kept = false;
         this.bodies = floaters.map((floater, i) => ({
             ...floater, bench: this.workbench(floater), home: { x: floater.x, y: floater.y },
             vx: 0, vy: 0, phase: i * 1.9, stir: 1, adrift: 9, trail: i * 0.7, squash: 0
@@ -120,6 +132,38 @@ export class Pool {
         }
     }
 
+    // Hands the rocket over to the crew, from where it is.
+    keep(): { x: number; y: number } | null {
+        const rocket = this.rocket();
+        if (!rocket || this.kept || this.held) return null;
+        this.kept = true;
+        rocket.falling = undefined;
+        return { x: rocket.x, y: rocket.y };
+    }
+
+    // Puts the rocket's middle somewhere, while the crew has it.
+    carry(x: number, y: number): void {
+        const rocket = this.rocket();
+        if (rocket) Object.assign(rocket, { x, y, vx: 0, vy: 0 });
+    }
+
+    // Back where it first came down.
+    reset(): void {
+        this.kept = false;
+        const rocket = this.rocket();
+        if (rocket) Object.assign(rocket, { ...rocket.home, vx: 0, vy: 0, falling: undefined });
+    }
+
+    private rocket(): Body | undefined {
+        return this.bodies.find(body => body.kind === 'rocket');
+    }
+
+    // Held in the air, on its way down, or standing on the board.
+    private aloft(body: Body): boolean {
+        return body.kind === 'rocket' && (this.kept || body.falling !== undefined
+            || (this.held?.body === body && this.held.moved > DRAG));
+    }
+
     // ---- Hands ----
 
     // What is under the pointer. A link steadies itself to be clicked.
@@ -147,9 +191,19 @@ export class Pool {
         const { body, moved } = held;
         const dragged = moved > DRAG;
         body.adrift = 0;
+        if (dragged && body.kind === 'rocket') {
+            this.kept = this.crew.catch(body.x, body.y);
+            if (!this.kept) {
+                const [low, high] = this.depths(body);
+                body.falling = Math.max(low, Math.min(high, body.y));
+                body.vy = 0;
+            }
+            return true;
+        }
         if (!dragged) {
             body.vx = body.vy = 0;
             if (body.kind === 'toy') body.squash = 1;
+            if (body.kind === 'rocket') body.squash = 0.6;
             this.water?.ring(body.x, this.line(body), 0.7);
         }
         return dragged;
@@ -179,12 +233,14 @@ export class Pool {
         if (body?.kind === 'toy') {
             body.vx = cap(body.vx + pointer.vx * 0.12, 420);
             body.vy = cap(body.vy + pointer.vy * 0.12, 260);
+        } else if (body?.kind === 'rocket' && !this.aloft(body)) {
+            body.vx = cap(body.vx + pointer.vx * 0.015, 60);
         }
     }
 
     private under(x: number, y: number): Body | undefined {
         return [...this.bodies].sort((a, b) => b.y - a.y)
-            .find(body => Math.abs(x - body.x) < body.width / 2 + 5 && Math.abs(y - body.y) < body.height / 2 + 5);
+            .find(body => (body.kind !== 'rocket' || (this.crew.aboard() && !this.aloft(body))) && Math.abs(x - body.x) < body.width / 2 + 5 && Math.abs(y - body.y) < body.height / 2 + 5);
     }
 
     // ---- Motion ----
@@ -207,6 +263,12 @@ export class Pool {
     }
 
     private float(body: Body, seconds: number): void {
+        if (body.kind === 'rocket') {
+            // It is put back in its place while it is away.
+            if (!this.crew.aboard() && !this.kept && !this.held) this.reset();
+            if (this.kept) return;
+            if (body.falling !== undefined) return this.fall(body, seconds);
+        }
         const held = this.held?.body === body && this.held.moved > DRAG ? this.held : null;
         const steady = body.kind === 'link' && (this.hovered === body || this.held?.body === body);
         body.stir += ((steady ? 0 : 1) - body.stir) * (1 - Math.exp(-9 * seconds));
@@ -220,10 +282,10 @@ export class Pool {
                 toX = body.home.x + cap((toX - body.home.x) * 0.14, 13);
                 toY = body.home.y + cap((toY - body.home.y) * 0.14, 8);
             }
-            const follow = 1 - Math.exp(-(body.kind === 'letter' ? 8 : 15) * seconds);
+            const follow = 1 - Math.exp(-(body.kind === 'letter' ? 8 : body.kind === 'rocket' ? 5 : 15) * seconds);
             const x = body.x + (toX - body.x) * follow;
             const y = body.y + (toY - body.y) * follow;
-            body.vx = cap((x - body.x) / Math.max(seconds, 0.004), 460);
+            body.vx = cap((x - body.x) / Math.max(seconds, 0.004), body.kind === 'rocket' ? 900 : 460);
             body.vy = cap((y - body.y) / Math.max(seconds, 0.004), 260);
             body.x = x;
             body.y = y;
@@ -231,13 +293,17 @@ export class Pool {
             const [pull, drag] = body.kind === 'letter' ? [46, 9]
                 : steady ? [0, 14]
                 : body.kind === 'link' && body.adrift > 0.9 ? [4.5, 4]
+                : body.kind === 'rocket' ? [0, 2.6]
                 : [0, 1.7];
             body.vx += ((body.home.x - body.x) * pull - body.vx * drag) * seconds;
             body.vy += ((body.home.y - body.y) * pull - body.vy * drag) * seconds;
-            if (body.kind === 'toy') this.wander(body, seconds);
+            if (body.kind === 'toy') this.wander(body, seconds, 1);
+            if (body.kind === 'rocket') this.wander(body, seconds, 0.3);
             body.x += body.vx * seconds;
             body.y += body.vy * seconds;
         }
+        // Lifted out: over the water, the city and the deck alike.
+        if (this.aloft(body)) return;
         this.keepIn(body);
 
         // Rings: now and then at rest, and a string of them when it moves.
@@ -249,31 +315,61 @@ export class Pool {
         }
     }
 
+    // Down into the water, or off the deck and back in.
+    private fall(body: Body, seconds: number): void {
+        const to = body.falling!;
+        const side = body.width / 2 + 8;
+        const x = Math.max(side, Math.min(this.area.width - side, body.x));
+        body.x += (x - body.x) * (1 - Math.exp(-6 * seconds));
+        body.vx *= Math.exp(-2 * seconds);
+        if (body.y < to) {
+            body.vy += 2300 * seconds;
+            body.y = Math.min(to, body.y + body.vy * seconds);
+        } else {
+            body.y += (to - 5 - body.y) * (1 - Math.exp(-7 * seconds));
+            if (body.y < to) body.y = to;
+        }
+        if (body.y !== to) return;
+        body.falling = undefined;
+        body.vy = 0;
+        body.squash = 0.8;
+        this.splash(body.x, this.line(body));
+    }
+
     // A slow current, and a polite way round everything that is not a toy.
-    private wander(body: Body, seconds: number): void {
-        body.vx += Math.sin(this.time * 0.23 + body.phase) * 7 * seconds;
-        body.vy += Math.cos(this.time * 0.17 + body.phase) * 4 * seconds;
+    private wander(body: Body, seconds: number, light: number): void {
+        body.vx += Math.sin(this.time * 0.23 + body.phase) * 7 * light * seconds;
+        body.vy += Math.cos(this.time * 0.17 + body.phase) * 4 * light * seconds;
         for (const other of this.bodies) {
-            if (other === body) continue;
+            if (other === body || this.aloft(other) || (other.kind === 'rocket' && !this.crew.aboard())) continue;
             const dx = body.x - other.x;
             const dy = body.y - other.y;
             const near = Math.hypot(dx / (body.width + other.width), dy / (body.height + other.height)) * 2;
             if (near >= 1.06 || near === 0) continue;
             const far = Math.hypot(dx, dy) || 1;
-            body.vx += dx / far * (1.06 - near) * 2600 * seconds;
-            body.vy += dy / far * (1.06 - near) * 2600 * seconds;
+            body.vx += dx / far * (1.06 - near) * 2600 * light * seconds;
+            body.vy += dy / far * (1.06 - near) * 2600 * light * seconds;
         }
     }
 
     private keepIn(body: Body): void {
-        const { top, bottom, width } = this.area;
+        const { width } = this.area;
+        const [low, high] = this.depths(body);
         const side = body.width / 2 + 8;
         const x = Math.max(side, Math.min(width - side, body.x));
-        const y = Math.max(top + body.height * 0.3, Math.min(bottom - body.height * 0.6, body.y));
+        const y = Math.max(low, Math.min(high, body.y));
         if (x !== body.x) body.vx *= -0.4;
         if (y !== body.y) body.vy *= -0.4;
         body.x = x;
         body.y = y;
+    }
+
+    // How far up and down the pool its middle may go.
+    private depths(body: Body): [number, number] {
+        const { top, bottom } = this.area;
+        // The rocket stands up out of the water, so its middle is well above it.
+        return body.kind === 'rocket' ? [top + 26 - body.height * 0.21, bottom - 14 - body.height * 0.32]
+            : [top + body.height * 0.3, bottom - body.height * 0.6];
     }
 
     // Where the water crosses it.
@@ -289,14 +385,11 @@ export class Pool {
         context.setTransform(sharp, 0, 0, sharp, 0, 0);
         context.clearRect(0, 0, this.canvas.clientWidth, this.canvas.clientHeight);
 
-        const moored = this.mooring();
-        if (moored) {
-            this.rock(Math.sin(time * 1.1) * 2.5, Math.sin(time * 0.8 + 1) * 0.03);
-            this.lap(moored.x, moored.y, 30);
-        }
+        const rocket = this.rocket();
+        if (rocket && this.crew.aboard()) this.man(rocket);
 
         const held = this.held?.body;
-        const order = [...this.bodies].sort((a, b) => (a === held ? 1 : b === held ? -1 : a.y - b.y));
+        const order = this.bodies.filter(body => body !== rocket).sort((a, b) => (a === held ? 1 : b === held ? -1 : a.y - b.y));
         for (const body of order) this.shade(body);
         for (const body of order) this.paint(body);
 
@@ -306,6 +399,27 @@ export class Pool {
             context.arc(x, y, r, 0, 7);
             context.fill();
         }
+    }
+
+    // Whoever draws the rocket is told where; the water round it is ours.
+    private man(rocket: Body): void {
+        const { context, time } = this;
+        const out = this.aloft(rocket);
+        const bob = out ? 0 : Math.sin(time * 1.1) * 2.5 + rocket.squash * 9 * Math.sin(time * 14);
+        const tilt = this.kept ? 0 : (out ? 0 : Math.sin(time * 0.8 + 1) * 0.03) + cap(rocket.vx * 0.0007, 0.38);
+        const y = rocket.y + bob;
+        this.crew.ride({ x: rocket.x, y }, { x: rocket.x - rocket.home.x, y: y - rocket.home.y }, tilt, out);
+
+        const line = this.line(rocket);
+        if (!out) return this.lap(rocket.x, line, rocket.width * 0.5);
+        // Dripping, with its shadow on the water below.
+        const under = Math.max(this.area.top + 12, line + 26);
+        if (this.kept || under > this.area.bottom) return;
+        context.fillStyle = 'rgb(6 48 60 / 0.28)';
+        context.beginPath();
+        context.ellipse(rocket.x - 8, under, rocket.width * 0.45, rocket.width * 0.13, 0, 0, 7);
+        context.fill();
+        if (Math.random() < 0.12) this.drops.push({ x: rocket.x + (Math.random() - 0.5) * rocket.width * 0.6, y: rocket.y + rocket.height * 0.32, vx: 0, vy: 1, r: 2.2, land: under });
     }
 
     // Its shadow, lying on the bottom of the pool.

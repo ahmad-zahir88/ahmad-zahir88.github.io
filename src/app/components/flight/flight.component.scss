@@ -20,7 +20,7 @@
     will-change: transform;
 }
 
-:host(.lent){
+:host(.lent), :host-context(.homing){
     .craft, app-smoke{
         opacity: 0;
     }

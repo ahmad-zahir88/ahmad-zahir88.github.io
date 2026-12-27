@@ -16,6 +16,14 @@ interface Knot {
     depth: number; // 1 nearest the viewer, -1 round the back of a planet
 }
 
+// Where the rocket is in the pool, measured from where it came down.
+export interface Sway {
+    x: number;
+    y: number;
+    tilt: number;
+    out: boolean; // lifted out of the water
+}
+
 interface Route {
     knots: Knot[];
     start: number;
@@ -40,6 +48,11 @@ const ORBIT_REACH = 1.72;
 
 // From the middle of the rocket drawing down to its fins, as a share of its height.
 const FEET = 0.32;
+
+// The scale it is drawn at when nearest the viewer, as it is at the end.
+const LANDED_SCALE = 1.16;
+
+const place = ({ x, y, tilt }: Sway) => `translate(${x / LANDED_SCALE}px, ${y / LANDED_SCALE}px) rotate(${tilt}rad)`;
 
 const smooth = (from: number, to: number, value: number) => {
     const t = gsap.utils.clamp(0, 1, (value - from) / (to - from));
@@ -71,6 +84,7 @@ export class FlightComponent {
     private sheet = 0; // how far down the page the sheet of smoke is
     private rocket?: HTMLElement;
     private behind = false;
+    private sway?: Sway & { leaving?: boolean };
     private last = { x: 0, y: 0, angle: 0, scale: 1 };
 
     constructor() {
@@ -107,11 +121,32 @@ export class FlightComponent {
         this.host.classList.remove('lent');
     }
 
-    // Rocks the rocket in the water it has come down in, with its feet under.
-    ride(sway: { rise: number; tilt: number } | null): void {
-        const { style } = this.craftRef().nativeElement.querySelector<HTMLElement>('.float')!;
-        style.transform = sway ? `translateY(${sway.rise}px) rotate(${sway.tilt}rad)` : '';
-        style.clipPath = sway ? 'inset(-200% -200% 29% -200%)' : '';
+    // How tall the rocket stands once it has landed, in pixels.
+    stature(): number {
+        return this.craftRef().nativeElement.offsetHeight * LANDED_SCALE;
+    }
+
+    // Moves the rocket about in the pool it has come down in, with its feet
+    // under water until it is taken out.
+    ride(sway: Sway | null): void {
+        const float = this.craftRef().nativeElement.querySelector<HTMLElement>('.float')!;
+        if (!sway) {
+            // Flying off again, from wherever it was left.
+            if (!this.sway || this.sway.leaving) return;
+            const from = this.sway = { ...this.sway, leaving: true };
+            float.style.clipPath = '';
+            gsap.to(from, { x: 0, y: 0, tilt: 0, duration: 0.5, ease: 'power2.out', onUpdate: () => {
+                if (this.sway === from) float.style.transform = place(from);
+            }, onComplete: () => {
+                if (this.sway === from) this.sway = undefined;
+            } });
+            return;
+        }
+        this.sway = sway;
+        float.style.transform = place(sway);
+        float.style.clipPath = sway.out ? '' : 'inset(-200% -200% 29% -200%)';
+        // Out of the water it passes over the deck too.
+        this.craftRef().nativeElement.style.zIndex = sway.out ? '7' : '3';
     }
 
     private fly(): () => void {
@@ -252,7 +287,7 @@ export class FlightComponent {
         const heading = Math.atan2(spot.dy, spot.dx) * 180 / Math.PI + 90 + attitude.turn;
         const upright = gsap.utils.wrap(-180, 180, -heading);
         const angle = heading + upright * hang + swing * 9;
-        const scale = 1 + 0.16 * spot.depth;
+        const scale = 1 + (LANDED_SCALE - 1) * spot.depth;
 
         this.last = { x: spot.x + swing * 16, y: spot.y, angle, scale };
 
@@ -261,7 +296,7 @@ export class FlightComponent {
         const height = craft.offsetHeight;
         craft.style.visibility = 'visible';
         this.behind = spot.depth < -0.04;
-        craft.style.zIndex = this.behind ? '1' : '3';
+        craft.style.zIndex = this.behind ? '1' : this.sway?.out ? '7' : '3';
         craft.style.transform = `translate(${spot.x - width / 2 + swing * 16}px, ${spot.y - height / 2}px) rotate(${angle}deg) scale(${scale})`;
         // The shade stays on the side away from the light, up to the right.
         const lean = angle * Math.PI / 180;

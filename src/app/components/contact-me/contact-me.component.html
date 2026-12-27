@@ -61,7 +61,23 @@
 
     <canvas #floats class="floats" aria-hidden="true"></canvas>
     <i class="mark" id="mark-land" data-flight="land" aria-hidden="true"></i>
-    <div class="deck" aria-hidden="true"><div class="board"></div></div>
+    <div class="deck" aria-hidden="true"></div>
+    <button type="button" class="board" #board aria-label="Diving board" [disabled]="!playful()" (click)="press($event)">
+        <span class="stand"></span>
+        <span class="plank">
+            <span class="face top"><span class="tip"></span></span>
+            <span class="face side"></span>
+            <span class="face near"></span>
+        </span>
+    </button>
+    <p class="note" role="status" [class.shown]="hint()">
+        @if (hint()) {
+            I wonder if we can “launch” something with this
+            <svg viewBox="0 0 70 40" aria-hidden="true"><path d="M4 30 C 20 6 42 6 62 20 M52 8 L 63 21 L 47 27" /></svg>
+        }
+    </p>
+    <!-- Lies over the rocket, so that a finger on it lifts it rather than scrolling. -->
+    <div class="grip" #grip aria-hidden="true" [class.ready]="playful() && flight?.landed()"></div>
 
     <!-- Real text and links. Once the water is running it draws the heading and
          the squares, and the links ride along on top of theirs. -->

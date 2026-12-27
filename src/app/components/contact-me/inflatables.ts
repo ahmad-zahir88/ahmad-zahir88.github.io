@@ -115,3 +115,105 @@ export function duck(width: number): Toy {
         context.fill();
     });
 }
+
+// A ball in six panels, seen from a little above.
+export function ball(width: number): Toy {
+    return toy(width, width, context => {
+        context.scale(width / 100, width / 100);
+        context.beginPath();
+        context.arc(50, 50, 49, 0, 7);
+        context.clip();
+        context.fillStyle = '#fffaf0';
+        context.fillRect(0, 0, 100, 100);
+        // The panels meet at a cap near the top.
+        const panel = (color: string, path: string) => {
+            context.fillStyle = color;
+            context.fill(new Path2D(path));
+        };
+        panel('#e2483d', 'M58 22 C 30 26 8 40 -4 66 L -4 10 L 40 -6 Z');
+        panel('#3a81e8', 'M58 22 C 42 44 36 74 42 104 L 84 104 C 82 72 74 44 58 22 Z');
+        panel('#ffd24a', 'M58 22 C 76 24 92 34 106 52 L 106 6 L 72 -6 Z');
+        context.fillStyle = '#fffaf0';
+        context.beginPath();
+        context.ellipse(58, 22, 9, 6.5, -0.15, 0, 7);
+        context.fill();
+        const light = context.createRadialGradient(66, 28, 8, 48, 52, 58);
+        light.addColorStop(0, 'rgb(255 255 255 / 0.35)');
+        light.addColorStop(0.45, 'rgb(255 255 255 / 0)');
+        light.addColorStop(1, 'rgb(60 20 60 / 0.3)');
+        context.fillStyle = light;
+        context.fillRect(0, 0, 100, 100);
+    });
+}
+
+// A ring iced like a doughnut, with a bite taken out.
+export function doughnut(width: number): Toy {
+    const height = width * 92 / 180;
+    return toy(width, height, context => {
+        context.scale(width / 180, width / 180);
+        const ellipse = (x: number, y: number, rx: number, ry: number) => {
+            context.beginPath();
+            context.ellipse(x, y, rx, ry, 0, 0, 7);
+        };
+        context.fillStyle = '#d99a55';
+        ellipse(90, 52, 88, 38);
+        context.fill();
+        const icing = context.createLinearGradient(150, 0, 30, 80);
+        icing.addColorStop(0, '#ff9cc0');
+        icing.addColorStop(1, '#ea6397');
+        context.fillStyle = icing;
+        context.fill(new Path2D('M90 8 C 142 8 172 26 172 46 C 172 58 162 56 156 63 C 150 70 142 62 132 69 C 122 78 112 68 98 74 C 84 80 74 69 60 73 C 46 76 42 65 30 64 C 18 63 8 58 8 46 C 8 26 38 8 90 8 Z'));
+        ['#fff6e2', '#ffd24a', '#3a81e8', '#7fd8c4'].forEach((color, i) => {
+            context.strokeStyle = color;
+            context.lineWidth = 4.5;
+            context.lineCap = 'round';
+            for (let k = 0; k < 4; k++) {
+                const turn = (k * 4 + i) * 0.3927 + 0.2;
+                const x = 90 + Math.cos(turn) * 64;
+                const y = 41 + Math.sin(turn) * 23;
+                context.beginPath();
+                context.moveTo(x - 4 * Math.cos(turn * 3), y - 3 * Math.sin(turn * 3));
+                context.lineTo(x + 4 * Math.cos(turn * 3), y + 3 * Math.sin(turn * 3));
+                context.stroke();
+            }
+        });
+        // The inside of the far wall, then the hole.
+        context.fillStyle = '#b9743a';
+        ellipse(90, 41, 40, 13);
+        context.fill();
+        context.globalCompositeOperation = 'destination-out';
+        ellipse(90, 45, 38, 10);
+        context.fill();
+        ellipse(174, 30, 14, 12);
+        context.fill();
+        ellipse(160, 16, 11, 9);
+        context.fill();
+    });
+}
+
+// An air bed, lying away from the viewer.
+export function lilo(width: number): Toy {
+    const height = width * 70 / 200;
+    return toy(width, height, context => {
+        context.scale(width / 200, width / 200);
+        const across = (t: number, y: number) => 30 - y * 0.42 + t * 166;
+        const tubes = 7;
+        context.lineJoin = 'round';
+        for (let i = 0; i < tubes; i++) {
+            const pillow = i === tubes - 1;
+            const a = i / tubes;
+            const b = (i + 1) / tubes;
+            const up = pillow ? 6 : 0;
+            const path = new Path2D(`M${across(a, 4)} ${10 - up} Q ${across((a + b) / 2, 0)} ${1 - up} ${across(b, 4)} ${10 - up} L ${across(b, 58)} ${54 - up} Q ${across((a + b) / 2, 66)} ${68 - up / 2} ${across(a, 58)} ${54 - up} Z`);
+            context.fillStyle = pillow ? '#ffd24a' : i % 2 ? '#fff6e2' : '#ff7a5c';
+            context.fill(path);
+            const round = context.createLinearGradient(across(a, 30), 0, across(b, 30), 0);
+            round.addColorStop(0, 'rgb(90 20 50 / 0.28)');
+            round.addColorStop(0.45, 'rgb(255 255 255 / 0)');
+            round.addColorStop(0.75, 'rgb(255 255 255 / 0.4)');
+            round.addColorStop(1, 'rgb(90 20 50 / 0.1)');
+            context.fillStyle = round;
+            context.fill(path);
+        }
+    });
+}

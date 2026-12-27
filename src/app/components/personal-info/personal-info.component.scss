@@ -237,6 +237,11 @@
     height: 100%;
 }
 
+// Out flying, on its way back from the pool.
+:host-context(.homing) #rocket{
+    visibility: hidden;
+}
+
 app-smoke{
     position: absolute;
     inset: 0;
