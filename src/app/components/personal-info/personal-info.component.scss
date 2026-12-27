@@ -104,24 +104,17 @@
     width: clamp(4rem, 9vmin, 7rem);
     aspect-ratio: 1;
     border-radius: 50%;
-    background: radial-gradient(circle at 34% 32%, #fffaf0, #ece4d2 55%, #cdc2aa);
+    background: radial-gradient(circle at 66% 32%, #fffaf0, #ece4d2 55%, #cdc2aa);
     box-shadow:
-        inset -0.9rem -0.6rem 1.4rem rgb(110 100 80 / 0.28),
+        inset 0.9rem -0.6rem 1.4rem rgb(110 100 80 / 0.28),
         0 0 3.5rem 0.6rem rgb(255 248 225 / 0.14);
 }
 
 #stars{
     position: absolute;
     inset: -40% 0;
+    background: var(--starfield);
     visibility: hidden;
-}
-
-.star{
-    position: absolute;
-    width: var(--size);
-    height: var(--size);
-    border-radius: 50%;
-    background: #fffbe8;
 }
 
 // Hills are huge circles with only the top of the arc showing, so the crest
@@ -203,8 +196,9 @@
     h2{
         margin: 0 0 0.75rem;
         font-family: 'Bricolage Grotesque', 'Inter', system-ui, sans-serif;
-        font-size: clamp(1.75rem, 2.6vw, 2.5rem);
-        font-weight: 700;
+        font-size: clamp(2.25rem, 3.4vw, 3.25rem);
+        font-weight: 800;
+        line-height: 1;
         letter-spacing: -0.025em;
     }
 
@@ -264,6 +258,7 @@
 
 #title-rig{
     position: absolute;
+    z-index: 1;
     inset: 0;
     display: grid;
     place-content: center;
@@ -290,8 +285,9 @@
 .role{
     margin: 0;
     color: var(--ink-soft);
-    font-size: clamp(1.125rem, 1.8vw, 1.5rem);
+    font-size: clamp(1.3rem, 1.8vw, 1.5rem);
     font-weight: 500;
+    text-wrap: balance;
 }
 
 .scroll-hint{
@@ -300,10 +296,8 @@
     bottom: 2rem;
     margin: 0;
     translate: -50% 0;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    font-size: 1rem;
+    font-weight: 500;
     color: var(--ink-soft);
 
     &::after{
@@ -323,14 +317,28 @@
 #quote-beat{
     display: grid;
     place-content: center;
+    // The blur behind the quote is wider than a phone.
+    overflow-x: clip;
     padding: 14svh 6vw;
-    background: #352e2e;
-    color: #fff;
+    background: #2a2740;
+    color: #fff6e2;
     text-align: center;
 }
 
 .quote{
+    position: relative;
+    isolation: isolate;
     margin: 0;
+
+    // Stars this close to the lettering read as punctuation; blur them away.
+    &::before{
+        content: '';
+        position: absolute;
+        z-index: -1;
+        inset: -2rem -3rem;
+        backdrop-filter: blur(10px);
+        mask-image: radial-gradient(closest-side, #000 82%, transparent);
+    }
 
     p{
         margin: 0;
@@ -347,9 +355,19 @@
 // ---- Still version: the scene after the rocket has risen ----
 
 :host(:not(.motion)){
+    // Softens the edge where the hill meets the band below.
+    #stage::after{
+        content: '';
+        position: absolute;
+        inset: auto 0 0;
+        height: 11svh;
+        background: linear-gradient(transparent, #2a2740);
+        pointer-events: none;
+    }
+
     #title-rig{
         translate: 0 -18svh;
-        scale: 0.6;
+        scale: 0.7;
     }
 
     #rocket-rig{
@@ -358,6 +376,30 @@
 
     .scroll-hint{
         display: none;
+    }
+
+    // The moon the quote speaks of, which only rises during the launch.
+    #quote-beat{
+        position: relative;
+        // Room for the moon above the first line on a short phone.
+        padding-top: max(14svh, 8.5rem);
+        background: var(--starfield), #2a2740;
+
+        &::before{
+            content: '';
+            position: absolute;
+            left: 16%;
+            top: 3rem;
+            width: 4.5rem;
+            aspect-ratio: 1;
+            border-radius: 50%;
+            background: radial-gradient(circle at 66% 32%, #fffaf0, #ece4d2 55%, #cdc2aa);
+        }
+    }
+
+    // These would rest behind the name and the line below it.
+    #clouds-far .cloud-track:nth-child(2), #clouds-near .cloud-track:nth-child(2){
+        visibility: hidden;
     }
 }
 
@@ -387,6 +429,40 @@
 
     .hill-slide, #rocket, #sun{
         will-change: transform;
+    }
+}
+
+// On a phone the front hill is wider still, so that About me fits on it.
+@media (max-width: 800px){
+    #front-hill-rig{
+        --size: 270vw;
+        --peak: 22vw;
+    }
+
+    #about{
+        max-width: min(32rem, 80vw);
+    }
+
+    #rocket-rig{
+        bottom: -4svh;
+    }
+}
+
+// A phone on its side.
+@media (max-height: 520px){
+    #front-hill-rig{
+        --size: 270vw;
+        --peak: 22vw;
+        --crest: 44svh;
+    }
+
+    #about{
+        max-width: 52vw;
+    }
+
+    #rocket-rig{
+        left: 74vw;
+        bottom: -2svh;
     }
 }
 

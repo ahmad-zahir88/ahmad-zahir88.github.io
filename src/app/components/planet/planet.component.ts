@@ -66,8 +66,8 @@ export class PlanetComponent {
 
         afterNextRender(() => zone.runOutsideAngular(() => {
             const still = window.matchMedia('(prefers-reduced-motion: reduce)');
-            const near = new IntersectionObserver(async ([entry]) => {
-                this.visible = entry.isIntersecting;
+            const near = new IntersectionObserver(async entries => {
+                this.visible = entries.at(-1)!.isIntersecting;
                 this.turning = false;
                 cancelAnimationFrame(this.loop);
                 if (!this.visible) return;
@@ -143,13 +143,13 @@ export class PlanetComponent {
 
     private async load(): Promise<void> {
         if (this.scene) return;
-        const { PlanetScene } = await import('./planet-scene');
-        // Another visit may have finished loading first.
-        if (this.scene || this.quit.signal.aborted) return;
         try {
+            const { PlanetScene } = await import('./planet-scene');
+            // Another visit may have finished loading first.
+            if (this.scene || this.quit.signal.aborted) return;
             this.scene = new PlanetScene(this.canvas().nativeElement, this.look());
         } catch {
-            return; // No WebGL: the disc stays.
+            return; // No WebGL, or no connection: the disc stays.
         }
         this.settle();
         this.host.classList.add('live');
@@ -181,6 +181,7 @@ export class PlanetComponent {
         let dragged = 0;
 
         this.host.addEventListener('pointerdown', e => {
+            if (e.button || e.ctrlKey) return;
             held = e.clientX;
             dragged = 0;
         }, options);

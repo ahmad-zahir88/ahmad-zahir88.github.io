@@ -43,7 +43,7 @@ export const AREAS: Area[] = [
                 name: 'Experience',
                 kind: 'roles',
                 roles: [{
-                    title: 'Information Security Lead', org: FIRM, when: 'Oct 2025 - Present',
+                    title: 'Information Security Lead', org: FIRM, when: 'Oct 2025 – Present',
                     points: [
                         'Led ISO 27001 implementation to certification (Apr 2026)',
                         'Secure code review, penetration testing, AWS hardening'
@@ -101,9 +101,9 @@ export const AREAS: Area[] = [
                 name: 'Experience',
                 kind: 'roles',
                 roles: [
-                    { title: 'Software Engineer', org: FIRM, when: 'Jun 2022 - Present' },
-                    { title: 'Participant & FWD (Host: BMCA)', org: 'ANU TechLauncher', when: 'Feb 2021 - Nov 2021' },
-                    { title: 'Freelance Web Developer', org: '', when: '2019 - 2020' }
+                    { title: 'Software Engineer', org: FIRM, when: 'Jun 2022 – Present' },
+                    { title: 'Participant & FWD (Host: BMCA)', org: 'ANU TechLauncher', when: 'Feb 2021 – Nov 2021' },
+                    { title: 'Freelance Web Developer', org: '', when: '2019 – 2020' }
                 ]
             },
             {
@@ -138,7 +138,7 @@ export const AREAS: Area[] = [
             {
                 name: 'Salam UI',
                 kind: 'reel',
-                role: { title: 'Vice Head of Video Production Team', org: 'Salam UI', when: 'Jan 2020 - Dec 2020' }
+                role: { title: 'Vice Head of Video Production Team', org: 'Salam UI', when: 'Jan 2020 – Dec 2020' }
             }
         ],
         look: {

@@ -6,8 +6,8 @@
         var(--starfield),
         radial-gradient(ellipse 60vw 70svh at 88% 78svh, rgb(76 139 224 / 0.13), transparent),
         radial-gradient(ellipse 70vw 80svh at 8% 190svh, rgb(217 87 63 / 0.12), transparent),
-        linear-gradient(#352e2e, #29243a 45%, #1d1b33);
-    color: #f4efe6;
+        linear-gradient(#2a2740, #1d1b33);
+    color: #fff6e2;
 }
 
 .education{
@@ -26,7 +26,7 @@ h2{
     font-weight: 800;
     line-height: 1;
     // Clear of the rocket, which comes in from the left.
-    margin-left: 42%;
+    margin-left: max(40%, calc(50% - 7.8rem));
 }
 
 .chart{
@@ -77,7 +77,8 @@ h2{
 
     p{
         margin: 0.4rem 0 0;
-        color: #cfc8d8;
+        color: #f1ead9;
+        font-size: clamp(1rem, 1.25vw, 1.15rem);
         line-height: 1.5;
     }
 }
@@ -110,14 +111,24 @@ h2{
 @media (max-width: 800px){
     h2{
         margin-left: 0;
-        text-align: right;
+        text-align: center;
     }
+
+    .lines{
+        stroke-width: 6;
+    }
+
+    // Higher, so that the rocket clears the chart.
+    #mark-1{ top: 2%; }
+    #mark-2{ top: 0; }
+    #mark-3{ top: 8%; }
 
     #degree-ui, #degree-anu{
         position: relative;
         inset: auto;
         width: auto;
-        max-width: none;
-        margin-top: 1.75rem;
+        max-width: 18rem;
+        margin: 1.75rem auto 0;
+        text-align: center;
     }
 }

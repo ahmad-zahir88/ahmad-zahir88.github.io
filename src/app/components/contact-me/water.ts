@@ -91,6 +91,9 @@ export class Water {
         gl.useProgram(program);
         for (const name of ['uSize', 'uSharp', 'uTime', 'uRings']) this.places[name] = gl.getUniformLocation(program, name);
 
+        // Lost water does not come back; the plain colour behind takes over.
+        canvas.addEventListener('webglcontextlost', () => { canvas.style.visibility = 'hidden'; });
+
         gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
         const corner = gl.getAttribLocation(program, 'corner');

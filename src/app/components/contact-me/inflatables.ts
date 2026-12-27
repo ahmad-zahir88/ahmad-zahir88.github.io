@@ -89,7 +89,7 @@ export function duck(width: number): Toy {
             context.beginPath();
             context.ellipse(x, y, rx, ry, 0, 0, 7);
         };
-        const body = context.createRadialGradient(80, 30, 0, 95, 53, 92);
+        const body = context.createRadialGradient(110, 30, 0, 95, 53, 92);
         body.addColorStop(0, '#ffe550');
         body.addColorStop(1, '#efc21d');
 

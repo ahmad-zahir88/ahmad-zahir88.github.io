@@ -136,7 +136,11 @@
     width: 4.25rem;
     height: 17svh;
     border-radius: 0.4rem 0.4rem 0.2rem 0.2rem;
-    background: linear-gradient(#fff, #e9eff2);
+    // A red tip and grip strips, so that it is not taken for another link.
+    background:
+        linear-gradient(#e2483d, #c23a31) top / 100% 0.9rem no-repeat,
+        repeating-linear-gradient(transparent 0 0.55rem, rgb(16 36 58 / 0.12) 0.55rem 0.7rem),
+        linear-gradient(#fff, #e9eff2);
     box-shadow: -0.8rem 0.6rem 1rem rgb(6 40 50 / 0.4);
 }
 
@@ -179,8 +183,9 @@ a{
         outline: 3px solid #ffe066;
         outline-offset: 2px;
         border-radius: 0.25rem;
+        // Holds the ring off the water and the white square alike.
+        box-shadow: 0 0 0 8px #10243a;
     }
-
 }
 
 .square{
@@ -230,6 +235,7 @@ a{
     #mark-land{ left: 88%; }
 
     #ladder{
+        left: 2.5vw;
         top: 47%;
         height: 13%;
     }
@@ -237,5 +243,21 @@ a{
     .board{
         width: 3rem;
         height: 11svh;
+    }
+}
+
+// Nothing flies down through the sky here, so there is less of it. The colours
+// stay where they were behind the pool.
+@media (prefers-reduced-motion: reduce){
+    :host{
+        background: linear-gradient(#1d1b33, #33284f 10.7%, #6d3d78 22.1%, #b34f80 32.7%, #e0647f 42.6%, #f0837b 52.6%, #fbb07f 63.7%, #ffdba0 73.5%);
+    }
+
+    .descent{
+        height: 90svh;
+    }
+
+    .afloat a{
+        cursor: pointer;
     }
 }

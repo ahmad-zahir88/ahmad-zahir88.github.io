@@ -7,6 +7,7 @@ import { PlanetComponent } from '../planet/planet.component';
 import { DISTANCE } from '../planet/planet-frame';
 import { Frame } from '../planet/planet-look';
 import { RocketComponent } from '../rocket/rocket.component';
+import { isSmallScreen } from '../../small-screen';
 
 // Degrees between one face and the next. A wide neighbour still shows round the
 // edge, which is the hint to slide, without crowding the one being read.
@@ -39,7 +40,9 @@ export class AreaComponent {
     private readonly flight = inject(FlightComponent, { optional: true });
     private readonly planet = viewChild.required(PlanetComponent);
     private readonly ground = viewChild.required<ElementRef<HTMLDialogElement>>('ground');
+    private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     private readonly quit = new AbortController();
+    private landedIn = '';
     private readonly world = { angle: 0 };
     private journey?: gsap.core.Timeline;
     private slide?: gsap.core.Tween;
@@ -47,6 +50,7 @@ export class AreaComponent {
     private flat?: { spots: Spot[] }[];
     private visiting = false;
     private leaving = false;
+    private arrived = false;
 
     constructor() {
         const zone = inject(NgZone);
@@ -78,12 +82,19 @@ export class AreaComponent {
         const start = this.flight?.lend();
         this.visiting = true;
         this.leaving = false;
+        this.arrived = false;
         this.current.set(0);
         this.world.angle = 0;
 
         document.documentElement.style.overflow = 'hidden';
         dialog.showModal();
+        this.landedIn = this.size();
         await planet.visit(dialog.querySelector<HTMLElement>('.space')!);
+        // A visit given up on may finish loading after the next one has.
+        if (this.arrived) return;
+        // Left again while the planet was still loading.
+        if (this.leaving || !dialog.open) return planet.leave();
+        this.arrived = true;
 
         const to = this.surface();
         const { pad, above, lean } = this.berth(to);
@@ -108,7 +119,13 @@ export class AreaComponent {
             .add(this.kick(parts.dust), 1.5)
             // The writing comes on like town lights.
             .fromTo(parts.lights, { '--lit': 0 }, { '--lit': 1, duration: 0.5, ease: 'power2.out', stagger: 0.06 }, 1.15)
-            .call(() => dialog.querySelector<HTMLElement>('[aria-selected=true]')?.focus({ preventScroll: true }), undefined, 1.5);
+            .call(() => dialog.querySelector<HTMLElement>('[aria-selected=true]')?.focus({ preventScroll: true }), undefined, 1.5)
+            // The window may have changed size on the way down.
+            .call(() => {
+                if (this.size() === this.landedIn) return;
+                planet.refit();
+                this.stand();
+            });
         if (reduced()) this.journey.progress(1);
     }
 
@@ -116,16 +133,20 @@ export class AreaComponent {
         const dialog = this.ground().nativeElement;
         if (!dialog.open || this.leaving) return;
         this.leaving = true;
+        if (!this.arrived) return this.away();
         this.journey?.progress(1);
         this.slide?.kill();
         this.hover?.progress(1);
+        this.hover = undefined;
+        // A window that changed size has moved the page along behind.
+        if (this.size() !== this.landedIn) this.host.querySelector('.globe')!.scrollIntoView({ block: 'center', behavior: 'instant' });
 
         const planet = this.planet();
         const from = this.surface();
         const { above } = this.berth(from);
-        const home = this.flight?.whereabouts();
+        const home = () => this.flight?.whereabouts();
         const parts = this.parts();
-        const small = home ? home.height / parts.lander.offsetHeight : 0.5;
+        const small = () => (home()?.height ?? parts.lander.offsetHeight / 2) / parts.lander.offsetHeight;
         const zoom = { t: 1 };
 
         this.journey = gsap.timeline({ defaults: { ease: 'power3.inOut', duration: 1.5 }, onComplete: () => this.away() })
@@ -136,7 +157,7 @@ export class AreaComponent {
             .to(parts.lander, { x: above.x, y: above.y, duration: 0.75, ease: 'power2.in' }, 0.45)
             .to(zoom, { t: 0, onUpdate: () => planet.show(between(planet.frame(), from, zoom.t), zoom.t, this.sunward()) }, 0.75)
             .to(parts.lander,
-                { x: home?.x ?? above.x, y: home?.y ?? -300, scale: small, rotation: home?.angle ?? 0, duration: 1.05, ease: 'power2.inOut' }, 1.2)
+                { x: () => home()?.x ?? above.x, y: () => home()?.y ?? -300, scale: small, rotation: () => home()?.angle ?? 0, duration: 1.05, ease: 'power2.inOut' }, 1.2)
             .to(parts.space, { '--night': 0, duration: 0.7, ease: 'power1.in' }, 1.5);
         if (reduced()) this.journey.progress(1);
     }
@@ -158,10 +179,11 @@ export class AreaComponent {
         event.preventDefault();
         const side = (next + sides) % sides;
         const tabs = this.ground().nativeElement.querySelectorAll<HTMLElement>('[role=tab]');
-        const onTabs = Array.from(tabs).includes(document.activeElement as HTMLElement);
+        // The side being left goes inert, so it cannot keep the focus.
+        const follow = document.activeElement?.closest('[role=tab], .face');
         this.turnTo(side);
         this.current.set(side);
-        if (onTabs) tabs[side].focus();
+        if (follow) tabs[side].focus({ preventScroll: true });
     }
 
     // The browser can close a dialog without asking, on a second Escape.
@@ -188,14 +210,20 @@ export class AreaComponent {
         let last = 0;
 
         dialog.addEventListener('pointerdown', e => {
-            if (this.leaving || (e.target as Element).closest('button, video, a')) return;
+            if (e.button || e.ctrlKey || this.leaving) return;
+            if ((e.target as Element).closest('button, video, a')) return;
+            // Once down, a slide need not wait for the dust to settle.
+            if (this.journey?.isActive()) {
+                if (this.journey.time() < 2) return;
+                this.journey.progress(1);
+            }
             this.slide?.kill();
             held = { id: e.pointerId, x: e.clientX, from: this.world.angle, moved: 0 };
             speed = 0;
             last = e.timeStamp;
         }, options);
         window.addEventListener('pointermove', e => {
-            if (!held || e.pointerId !== held.id) return;
+            if (!held || this.leaving || e.pointerId !== held.id) return;
             const before = this.world.angle;
             // The ground stays under the finger.
             const angle = held.from + (e.clientX - held.x) / this.surface().r * 180 / Math.PI;
@@ -218,7 +246,11 @@ export class AreaComponent {
 
         const rest = gsap.delayedCall(0.14, () => this.coast(this.world.angle)).pause();
         dialog.addEventListener('wheel', e => {
-            if (this.leaving || this.journey?.isActive()) return;
+            if (this.leaving) return;
+            if (this.journey?.isActive()) {
+                if (this.journey.time() < 2) return;
+                this.journey.progress(1);
+            }
             this.slide?.kill();
             this.lift();
             this.turnBy(-gsap.utils.clamp(-14, 14, (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * 0.11));
@@ -295,7 +327,7 @@ export class AreaComponent {
                 const down = spot.y * degrees;
                 const facing = Math.cos(across * Math.PI / 180) * Math.cos(down * Math.PI / 180);
                 spot.el.style.transform = `translate(${-spot.x}px, ${-spot.y}px) perspective(${DISTANCE * r}px) rotateY(${across}deg) rotateX(${-down}deg) translateZ(${r}px)`;
-                spot.el.style.setProperty('--seen', `${gsap.utils.clamp(0, 1, (facing - 0.16) / 0.5)}`);
+                spot.el.style.setProperty('--seen', `${gsap.utils.clamp(0, 1, (facing - 0.3) / 0.4)}`);
                 spot.el.style.visibility = facing > 0.16 ? 'visible' : 'hidden';
             }
         });
@@ -337,10 +369,22 @@ export class AreaComponent {
     // showing, on the side it was on.
     private surface(): Frame {
         const { clientWidth: width, clientHeight: height } = this.ground().nativeElement;
-        if (width < 800) return { x: width / 2, y: height * 0.55, r: Math.min(height * 0.7, width * 0.98) };
+        // On a phone the rocket stands on top, and needs room there.
+        if (this.upright()) return { x: width / 2, y: height * 0.55, r: Math.min(height * 0.7, width * 0.98, (height * 0.55 - 95) / 0.93) };
         const r = Math.min(height * 0.75, width * 0.5);
         const x = Math.max(width * 0.37, r * 0.72);
         return { x: this.side() === 'left' ? x : width - x, y: height / 2, r };
+    }
+
+    // A phone held upright. Sideways it is framed like a wide screen.
+    private upright(): boolean {
+        const { clientWidth, clientHeight } = this.ground().nativeElement;
+        return isSmallScreen() && clientHeight > clientWidth;
+    }
+
+    private size(): string {
+        const { clientWidth, clientHeight } = this.ground().nativeElement;
+        return `${clientWidth},${clientHeight}`;
     }
 
     // Daylight falls on the open side of the planet, where the rocket is.
@@ -350,7 +394,7 @@ export class AreaComponent {
 
     // Where the rocket stands, the point it comes down from, and its tilt.
     private berth({ x, y, r }: Frame): { pad: { x: number; y: number }; above: { x: number; y: number }; lean: number } {
-        const lean = (window.innerWidth < 800 ? 21 : 63) * this.sunward();
+        const lean = (this.upright() ? 21 : 63) * this.sunward();
         const out = { x: Math.sin(lean * Math.PI / 180), y: -Math.cos(lean * Math.PI / 180) };
         const at = (far: number) => ({ x: x + out.x * far, y: y + out.y * far });
         return { pad: at(r), above: at(r + 170), lean };

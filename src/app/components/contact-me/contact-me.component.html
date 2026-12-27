@@ -47,7 +47,13 @@
         <div class="basin"></div>
         <canvas #surface class="surface"></canvas>
         <div class="grain"></div>
-        <svg id="ladder" viewBox="0 0 59 118" fill="#fff">
+        <svg id="ladder" viewBox="0 0 59 118" fill="url(#ladder-shade)">
+            <defs>
+                <linearGradient id="ladder-shade" x1="1" y1="0" x2="0" y2="0">
+                    <stop offset="0.3" stop-color="#ffffff" />
+                    <stop offset="1" stop-color="#dde7eb" />
+                </linearGradient>
+            </defs>
             <path d="M1 20H54V29H1Z M2 41H55V50H2Z M1 63H54V72H1Z M1 86H54V95H1Z" />
             <path d="M0 5C0 2.2 2.2 0 5 0H8C10.8 0 13 2.2 13 5V118H0Z M46 5C46 2.2 48.2 0 51 0H54C56.8 0 59 2.2 59 5V118H46Z" />
         </svg>

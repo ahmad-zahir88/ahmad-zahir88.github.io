@@ -6,12 +6,6 @@ import { RocketComponent } from '../rocket/rocket.component';
 
 gsap.registerPlugin(Observer, ScrollTrigger);
 
-interface Star {
-    x: number;
-    y: number;
-    size: number;
-}
-
 interface Cloud {
     top: number;      // % of the screen height
     width: number;    // vw
@@ -20,7 +14,7 @@ interface Cloud {
 }
 
 // Sky colours on the way up; the last one matches the CV section below.
-const ASCENT = ['#5f9dd0', '#36578a', '#2f3448', '#352e2e'];
+const ASCENT = ['#5f9dd0', '#36578a', '#2f3557', '#2a2740'];
 
 // Scenes the intro steps through, one per scroll gesture.
 const SCENES = ['sky', 'hills', 'rocket'];
@@ -28,6 +22,10 @@ const SCENES = ['sky', 'hills', 'rocket'];
 // Wheel events closer together than this belong to the same gesture
 // (including trackpad momentum), so a hard flick still moves one scene.
 const GESTURE_GAP_MS = 180;
+
+// Someone still turning the wheel this long after a scene has settled wants the
+// next one, even without a pause in between.
+const REST_MS = 700;
 
 @Component({
     selector: 'app-personal-info',
@@ -42,13 +40,6 @@ export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
     private mm?: gsap.MatchMedia;
 
     @ViewChild('stage') stage!: ElementRef<HTMLElement>;
-
-    // Deterministic scatter so the sky is the same on every visit.
-    readonly stars: Star[] = Array.from({ length: 28 }, (_, i) => ({
-        x: (i * 37 + 11) % 96 + 2,
-        y: (i * 29 + 7) % 96 + 2,
-        size: i % 6 === 0 ? 4 : 2
-    }));
 
     // Weighted to the left on load to balance the sun on the right.
     readonly cloudLayers: { name: string; clouds: Cloud[] }[] = [
@@ -99,14 +90,14 @@ export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
              // The camera drops: hills rise into frame and the name recedes.
              .fromTo(q('.hill-rig'), { y: () => screen() * 0.7 }, { y: 0, stagger: 0.08 }, 'sky')
              .fromTo(q('#rocket-rig'), { y: () => screen() * 0.7 }, { y: 0 }, 'sky')
-             .to(q('#title-rig'), { scale: 0.6, y: () => -screen() * 0.18 }, 'sky')
-             .to(q('#sun-rig'), { y: () => -screen() * 0.1 }, 'sky')
+             .to(q('#title-rig'), { scale: 0.7, y: () => -screen() * 0.18 }, 'sky')
+             .to(q('#sun-rig'), { y: () => -screen() * 0.05 }, 'sky')
              .to(q('#clouds-far'), { y: () => -screen() * 0.08 }, 'sky')
              .to(q('#clouds-near'), { y: () => -screen() * 0.16 }, 'sky')
              .to(q('.scroll-hint'), { autoAlpha: 0, duration: 0.4 }, 'sky')
              .addLabel('hills')
              // The rocket rises out from behind the front hill.
-             .fromTo(q('.flame'), { scale: 0 }, { scale: 1, transformOrigin: '50% 0%', duration: 0.4, ease: 'power2.out' }, 'hills')
+             .fromTo(q('.flame'), { scale: 0, transformOrigin: '50% 0%' }, { scale: 1, duration: 0.4, ease: 'power2.out' }, 'hills')
              .fromTo(q('.puff'),
                  { scale: 0.2, xPercent: 0 },
                  { scale: 2.2, xPercent: i => this.puffs[i] * 150, duration: 1.4, ease: 'power2.out', stagger: 0.04 }, 'hills')
@@ -123,7 +114,12 @@ export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
                 start: 'top top',
                 end: 'bottom bottom',
                 scrub: 0.8,
-                invalidateOnRefresh: true
+                invalidateOnRefresh: true,
+                // The scenes are measured in screens too; measure them again.
+                onRefreshInit: () => {
+                    const at = intro.time();
+                    intro.revert({ kill: false }).invalidate().progress(1).time(at);
+                }
             }
         });
         launch.to(q('#title'), { autoAlpha: 0, duration: 2 }, 0)
@@ -156,27 +152,55 @@ export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
         let playing = false;
         let lastEvent = 0;
         let atTopSince = 0;
+        let restedAt = Infinity;
 
         const lock = (on: boolean) => {
             locked = on;
             root.style.overflow = on ? 'hidden' : '';
+            // The room kept for the scrollbar shows the page's colour, not a
+            // gradient, so it is given the colour of the sky.
+            root.style.background = on ? '#8ecdf0' : '';
         };
 
         const goTo = (next: number) => {
             playing = true;
+            restedAt = Infinity;
             scene = next;
             intro.tweenTo(SCENES[next], {
                 onComplete: () => {
                     playing = false;
+                    restedAt = performance.now();
                     // Once the rocket is up, the very next scroll should start the launch.
                     if (next === SCENES.length - 1) lock(false);
                 }
             });
         };
 
+        // The page went on without the scenes: a jump to a planet with Tab, to a
+        // word found in the page, or to the end.
+        const release = () => {
+            gsap.killTweensOf(intro);
+            intro.progress(1);
+            scene = SCENES.length - 1;
+            playing = false;
+            lock(false);
+        };
+
+        // All the way back up means back to the opening sky.
+        const rewind = () => {
+            const open = () => {
+                // Still waiting when the motion has been taken away.
+                if (locked || window.scrollY > 0 || !hostEl.classList.contains('motion')) return;
+                lock(true);
+                goTo(0);
+            };
+            if (window.scrollY > 0) window.addEventListener('scrollend', open, { once: true });
+            else open();
+        };
+
         const step = (dir: 1 | -1, fromWheel: boolean) => {
             const now = performance.now();
-            const freshGesture = !fromWheel || now - lastEvent > GESTURE_GAP_MS;
+            const freshGesture = !fromWheel || now - lastEvent > GESTURE_GAP_MS || (locked && now - restedAt > REST_MS);
             lastEvent = now;
             if (playing || !freshGesture) return;
 
@@ -201,6 +225,9 @@ export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
         });
 
         const onKey = (e: KeyboardEvent) => {
+            if (e.defaultPrevented) return;
+            if (e.key === 'End' && locked) return release();
+            if (e.key === 'Home' && !locked) return rewind();
             const forward = ['ArrowDown', 'PageDown', ' '].includes(e.key);
             const back = ['ArrowUp', 'PageUp'].includes(e.key);
             if (!forward && !back) return;
@@ -209,8 +236,12 @@ export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
         };
 
         const onScroll = () => {
-            if (window.scrollY > 0) atTopSince = Infinity;
-            else if (atTopSince === Infinity) atTopSince = performance.now();
+            if (window.scrollY > 0) {
+                atTopSince = Infinity;
+                if (locked) release();
+            } else if (atTopSince === Infinity) {
+                atTopSince = performance.now();
+            }
         };
 
         window.addEventListener('keydown', onKey);

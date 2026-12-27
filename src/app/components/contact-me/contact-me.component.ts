@@ -2,6 +2,7 @@ import { Component, DestroyRef, ElementRef, NgZone, afterNextRender, effect, inj
 import { FlightComponent } from '../flight/flight.component';
 import { card, duck, letters } from './inflatables';
 import { Floater, Pool } from './pool';
+import { isSmallScreen } from '../../small-screen';
 import { AHEAD, BEHIND, blocks, windows } from './skyline';
 import { Water } from './water';
 
@@ -69,7 +70,8 @@ export class ContactMeComponent {
 
     // Letting go of a link after dragging it about is not a click on it.
     protected follow(event: Event): void {
-        if (this.moved) event.preventDefault();
+        // One made with the keyboard always is; it has no `detail`.
+        if (this.moved && (event as MouseEvent).detail) event.preventDefault();
     }
 
     private async setAfloat(): Promise<void> {
@@ -96,9 +98,9 @@ export class ContactMeComponent {
         resize.observe(basin);
         this.afloat.set(true);
 
-        const seen = new IntersectionObserver(([entry]) => {
+        const seen = new IntersectionObserver(entries => {
             if (this.still) return;
-            if (entry.isIntersecting) pool.start();
+            if (entries.at(-1)!.isIntersecting) pool.start();
             else pool.stop();
         });
         seen.observe(basin);
@@ -130,6 +132,7 @@ export class ContactMeComponent {
         basin.addEventListener('pointerdown', event => {
             const [x, y] = at(event);
             this.moved = false;
+            if (event.button || event.ctrlKey) return;
             pool.move(x, y, event.timeStamp);
             holding = pool.grab(x, y);
         }, options);
@@ -154,13 +157,13 @@ export class ContactMeComponent {
     // Where the water meets the rocket. Matches `#mark-land` in the styles.
     private mooring(): { x: number; y: number } {
         const { clientWidth: width, clientHeight: height } = this.basin().nativeElement;
-        return { x: width * (width < 800 ? 0.88 : 0.64), y: height * 0.605 };
+        return { x: width * (isSmallScreen() ? 0.88 : 0.64), y: height * 0.605 };
     }
 
     private toys(width: number, height: number, icons: HTMLImageElement[]): Floater[] {
-        const phone = width < 800;
+        const phone = isSmallScreen();
         const clamp = (low: number, value: number, high: number) => Math.max(low, Math.min(high, value));
-        const type = phone ? width * 0.108 : clamp(52, width * 0.066, 112);
+        const type = phone ? width * 0.098 : clamp(52, width * 0.066, 112);
         const side = phone ? width * 0.205 : clamp(88, width * 0.08, 124);
 
         // Each letter sits a little out of step with the next, as they always have.

@@ -187,6 +187,9 @@ export class PlanetScene {
                     float rim = pow(1.0 - max(normal.z, 0.0), 2.6);
                     color += uAir * rim * smoothstep(-0.25, 0.6, facing) * 0.9;
                     color += 0.012 * noise(vSpot * 90.0);
+                    // Landed, pale ground under the writing is held back to what it can be read on.
+                    float written = uZoom * (1.0 - smoothstep(0.5, 0.88, length(normal.xy)));
+                    color *= mix(1.0, min(1.0, 0.15 / max(dot(color, vec3(0.2126, 0.7152, 0.0722)), 0.001)), written);
                     gl_FragColor = vec4(color, 1.0);
                     #include <colorspace_fragment>
                 }

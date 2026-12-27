@@ -54,7 +54,7 @@ export class Pool {
     private last = 0;
     private frame = 0;
     private hovered?: Body;
-    private held?: { body: Body; dx: number; dy: number; moved: number };
+    private held?: { body: Body; dx: number; dy: number; fromX: number; fromY: number; moved: number };
     private pointer = { x: 0, y: 0, vx: 0, vy: 0, at: 0, run: 0 };
 
     // `rock` hears how the water moves the rocket moored at `mooring`.
@@ -134,7 +134,7 @@ export class Pool {
 
     grab(x: number, y: number): boolean {
         const body = this.under(x, y);
-        if (body) this.held = { body, dx: body.x - x, dy: body.y - y, moved: 0 };
+        if (body) this.held = { body, dx: body.x - x, dy: body.y - y, fromX: x, fromY: y, moved: 0 };
         else if (y > this.area.top && y < this.area.bottom) this.water?.ring(x, y, 0.8);
         return !!body;
     }
@@ -162,7 +162,8 @@ export class Pool {
         const fresh = gap < 0.12;
         pointer.vx = fresh ? cap((x - pointer.x) / gap, 900) : 0;
         pointer.vy = fresh ? cap((y - pointer.y) / gap, 900) : 0;
-        if (this.held) this.held.moved += run;
+        // Distance, not path: a hand that shakes on a click has not dragged.
+        if (this.held) this.held.moved = Math.max(this.held.moved, Math.hypot(x - this.held.fromX, y - this.held.fromY));
         pointer.x = x;
         pointer.y = y;
         pointer.at = stamp;

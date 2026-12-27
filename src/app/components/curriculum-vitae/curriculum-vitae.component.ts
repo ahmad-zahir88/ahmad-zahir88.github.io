@@ -35,7 +35,7 @@ export class CurriculumVitaeComponent {
             mm.add('(prefers-reduced-motion: no-preference)', () => {
                 gsap.fromTo(chart.querySelectorAll('.lines path'),
                     { strokeDashoffset: 1 },
-                    { strokeDashoffset: 0, ease: 'none', scrollTrigger: { trigger: chart, start: 'top 52%', end: 'top 8%', scrub: 0.7 } });
+                    { strokeDashoffset: 0, autoRound: false, ease: 'none', scrollTrigger: { trigger: chart, start: 'top 52%', end: 'top 8%', scrub: 0.7 } });
             });
             destroyRef.onDestroy(() => mm.revert());
         }));

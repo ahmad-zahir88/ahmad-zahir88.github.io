@@ -1,14 +1,17 @@
 <div id="stage" #stage>
+    <header id="title-rig">
+        <div id="title">
+            <h1>Ahmad Zahir Rabbani</h1>
+            <p class="role">Software engineer · information security lead</p>
+        </div>
+    </header>
+
     <div id="world">
         <div id="haze" aria-hidden="true"></div>
         <div id="sun-rig" aria-hidden="true"><div id="sun"></div></div>
         <div id="moon-rig" aria-hidden="true"><div id="moon"></div></div>
 
-        <div id="stars" aria-hidden="true">
-            @for (star of stars; track $index) {
-                <span class="star" [style.left.%]="star.x" [style.top.%]="star.y" [style.--size]="star.size + 'px'"></span>
-            }
-        </div>
+        <div id="stars" aria-hidden="true"></div>
 
         <svg class="defs" aria-hidden="true">
             <defs>
@@ -65,13 +68,6 @@
             </div>
         </div>
     </div>
-
-    <header id="title-rig">
-        <div id="title">
-            <h1>Ahmad Zahir Rabbani</h1>
-            <p class="role">Software engineer · information security lead</p>
-        </div>
-    </header>
 
     <p class="scroll-hint" aria-hidden="true">Scroll</p>
 </div>

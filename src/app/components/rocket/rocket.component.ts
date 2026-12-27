@@ -21,19 +21,19 @@ let nextId = 0;
 
             <path d="M40 198 L 80 198 L 74 214 L 46 214 Z" fill="#4b4550" />
 
-            <path d="M32 140 L 6 196 L 6 222 L 34 198 Z" fill="#e2483d" />
-            <path d="M88 140 L 114 196 L 114 222 L 86 198 Z" fill="#c23a31" />
+            <path d="M32 140 L 6 196 L 6 222 L 34 198 Z" fill="#c23a31" />
+            <path d="M88 140 L 114 196 L 114 222 L 86 198 Z" fill="#e2483d" />
 
             <g [attr.clip-path]="'url(#' + hull + ')'">
                 <rect x="0" y="0" width="120" height="210" fill="#f4efe6" />
-                <rect x="74" y="0" width="46" height="210" fill="#ddd4c4" />
+                <rect x="0" y="0" width="46" height="210" fill="#ddd4c4" />
                 <rect x="0" y="0" width="120" height="62" fill="#e2483d" />
-                <rect x="74" y="0" width="46" height="62" fill="#c23a31" />
+                <rect x="0" y="0" width="46" height="62" fill="#c23a31" />
                 <rect x="0" y="150" width="120" height="9" fill="#e2483d" />
             </g>
 
             <circle cx="60" cy="100" r="17" fill="#3a81e8" stroke="#cfc5b3" stroke-width="5" />
-            <path d="M51 94 A 11 11 0 0 1 62 88" fill="none" stroke="#dbe9ff" stroke-width="3" stroke-linecap="round" />
+            <path d="M69 94 A 11 11 0 0 0 58 88" fill="none" stroke="#dbe9ff" stroke-width="3" stroke-linecap="round" />
 
             <rect x="55" y="168" width="10" height="46" rx="3" fill="#c23a31" />
         </svg>

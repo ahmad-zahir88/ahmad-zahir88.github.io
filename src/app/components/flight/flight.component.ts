@@ -72,6 +72,7 @@ export class FlightComponent {
     private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     private readonly craftRef = viewChild.required<ElementRef<HTMLElement>>('craft');
     private puffs: HTMLElement[] = [];
+    private rocket?: HTMLElement;
     private last = { x: 0, y: 0, angle: 0, scale: 1 };
 
     constructor() {
@@ -197,7 +198,7 @@ export class FlightComponent {
             const kind = mark.dataset['flight'];
 
             if (kind === 'orbit') {
-                route.knots.push(...this.round(mark, x, y, s, at.width / 2 / VIEW, screen));
+                route.knots.push(...this.round(mark, x, y, s, at.width / 2 / VIEW, screen, Math.min(x, box.width - x) - 26));
             } else {
                 route.knots.push({ s: kind === 'land' ? end : s, x, y, depth: 1 });
             }
@@ -211,10 +212,11 @@ export class FlightComponent {
         return route;
     }
 
-    private round(planet: HTMLElement, x: number, y: number, s: number, radius: number, screen: number): Knot[] {
+    // `room` is how far to the side it may go and still be seen.
+    private round(planet: HTMLElement, x: number, y: number, s: number, radius: number, screen: number, room: number): Knot[] {
         const [from, to, roll, pace] = planet.dataset['orbit']!.split(',').map(Number);
-        const wide = radius * ORBIT_REACH;
-        const tall = wide * Math.sin(TILT * Math.PI / 180);
+        const wide = Math.min(radius * ORBIT_REACH, room);
+        const tall = radius * ORBIT_REACH * Math.sin(TILT * Math.PI / 180);
         const lean = roll * Math.PI / 180;
         const steps = Math.ceil(Math.abs(to - from) / 12);
 
@@ -252,10 +254,14 @@ export class FlightComponent {
         craft.style.visibility = 'visible';
         craft.style.zIndex = spot.depth < -0.04 ? '1' : '3';
         craft.style.transform = `translate(${spot.x - width / 2 + swing * 16}px, ${spot.y - height / 2}px) rotate(${angle}deg) scale(${scale})`;
+        // The shade stays on the side away from the light, up to the right.
+        const lean = angle * Math.PI / 180;
+        this.rocket ??= craft.querySelector<HTMLElement>('app-rocket')!;
+        this.rocket.style.transform = Math.cos(lean) < Math.sin(lean) ? 'scaleX(-1)' : '';
 
         const glow = s < entry || hang === 1 ? 0 : Math.sin(Math.PI * gsap.utils.clamp(0, 1, (s - entry) / (chute - 0.12 * screen - entry)));
         craft.querySelector<HTMLElement>('.heat')!.style.opacity = `${Math.max(0, glow)}`;
-        craft.querySelector<HTMLElement>('.flame')!.style.opacity = `${1 - hang}`;
+        craft.querySelector<HTMLElement>('.flame')!.style.opacity = `${1 - smooth(chute - 0.34 * screen, chute - 0.2 * screen, s)}`;
 
         const canopy = craft.querySelector<HTMLElement>('.chute')!;
         const open = smooth(chute - 0.04 * screen, chute + 0.16 * screen, s) * (1 - settle);
