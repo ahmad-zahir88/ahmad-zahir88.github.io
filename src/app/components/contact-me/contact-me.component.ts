@@ -1,11 +1,12 @@
 import { Component, DestroyRef, ElementRef, NgZone, afterNextRender, effect, inject, signal, untracked, viewChild, viewChildren } from '@angular/core';
 import { FlightComponent } from '../flight/flight.component';
 import { card, duck, letters } from './inflatables';
-import { Floater, Sea } from './sea';
+import { Floater, Pool } from './pool';
 import { AHEAD, BEHIND, blocks, windows } from './skyline';
+import { Water } from './water';
 
-// Shares of the pool's height at which the two lanes of water lie, and the deck.
-const LANES: [number, number] = [0.605, 0.765];
+// Shares of the section's height at which the water begins and the deck does.
+const EDGE = 0.52;
 const DECK = 0.92;
 
 @Component({
@@ -42,11 +43,13 @@ export class ContactMeComponent {
     protected readonly afloat = signal(false);
 
     private readonly flight = inject(FlightComponent, { optional: true });
-    private readonly pool = viewChild.required<ElementRef<HTMLElement>>('pool');
-    private readonly water = viewChild.required<ElementRef<HTMLCanvasElement>>('water');
+    private readonly basin = viewChild.required<ElementRef<HTMLElement>>('basin');
+    private readonly surface = viewChild.required<ElementRef<HTMLCanvasElement>>('surface');
+    private readonly afloatOn = viewChild.required<ElementRef<HTMLCanvasElement>>('floats');
     private readonly anchors = viewChildren<ElementRef<HTMLAnchorElement>>('anchor');
     private readonly quit = new AbortController();
-    private sea?: Sea;
+    private pool?: Pool;
+    private still = false;
     private moved = false;
 
     constructor() {
@@ -55,7 +58,12 @@ export class ContactMeComponent {
 
         afterNextRender(() => zone.runOutsideAngular(() => this.setAfloat()));
         effect(() => {
-            if (this.flight?.landed()) untracked(() => this.sea?.splash(this.mooring()));
+            if (!this.flight?.landed()) return;
+            untracked(() => {
+                const { x, y } = this.mooring();
+                if (this.still) this.pool?.draw();
+                else this.pool?.splash(x, y);
+            });
         });
     }
 
@@ -67,101 +75,111 @@ export class ContactMeComponent {
     private async setAfloat(): Promise<void> {
         const [icons] = await Promise.all([
             Promise.all(this.links.map(link => picture(link.icon))),
-            document.fonts.load('800 80px "Bricolage Grotesque"', this.heading).catch(() => [])
+            document.fonts.load('800 80px "Bricolage Grotesque"', this.heading).catch(() => []),
+            document.fonts.load('600 16px Inter').catch(() => [])
         ]);
         if (this.quit.signal.aborted) return;
 
-        const pool = this.pool().nativeElement;
-        const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const sea = this.sea = new Sea(this.water().nativeElement, () => this.mooring(),
-            (rise, tilt) => { if (this.flight?.landed()) this.flight.ride(rise, tilt); });
+        const basin = this.basin().nativeElement;
+        this.still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const pool = this.pool = new Pool(this.afloatOn().nativeElement, this.fillWater(),
+            () => this.flight?.landed() ? this.mooring() : null,
+            (rise, tilt) => this.flight?.ride({ rise, tilt }));
 
         let size = '';
-        const fill = () => {
-            const { clientWidth: width, clientHeight: height } = pool;
+        const resize = new ResizeObserver(() => {
+            const { clientWidth: width, clientHeight: height } = basin;
             if (size === `${width},${height}`) return;
             size = `${width},${height}`;
-            sea.fill(width, height, [height * LANES[0], height * LANES[1]], height * DECK, this.toys(width, icons));
-        };
-        const resize = new ResizeObserver(fill);
-        resize.observe(pool);
+            pool.fill({ width, top: height * EDGE, bottom: height * DECK }, this.toys(width, height, icons));
+        });
+        resize.observe(basin);
         this.afloat.set(true);
 
         const seen = new IntersectionObserver(([entry]) => {
-            if (still) return;
-            if (entry.isIntersecting) sea.start();
-            else sea.stop();
+            if (this.still) return;
+            if (entry.isIntersecting) pool.start();
+            else pool.stop();
         });
-        seen.observe(pool);
-        if (!still) this.listen(sea, pool);
+        seen.observe(basin);
+        if (!this.still) this.listen(pool, basin);
 
         this.quit.signal.addEventListener('abort', () => {
             resize.disconnect();
             seen.disconnect();
-            sea.stop();
+            pool.stop();
         });
     }
 
-    private listen(sea: Sea, pool: HTMLElement): void {
+    private fillWater(): Water | null {
+        try {
+            return new Water(this.surface().nativeElement);
+        } catch {
+            return null;
+        }
+    }
+
+    private listen(pool: Pool, basin: HTMLElement): void {
         const options = { passive: true, signal: this.quit.signal };
         const at = (event: PointerEvent) => {
-            const box = pool.getBoundingClientRect();
+            const box = basin.getBoundingClientRect();
             return [event.clientX - box.left, event.clientY - box.top] as const;
         };
         let holding = false;
 
-        pool.addEventListener('pointerdown', event => {
+        basin.addEventListener('pointerdown', event => {
             const [x, y] = at(event);
             this.moved = false;
-            sea.move(x, y, event.timeStamp);
-            holding = sea.grab(x, y);
+            pool.move(x, y, event.timeStamp);
+            holding = pool.grab(x, y);
         }, options);
         // On the window, so a throw can run off the edge of the pool.
         window.addEventListener('pointermove', event => {
-            if (!holding && !pool.contains(event.target as Node)) return;
+            if (!holding && !basin.contains(event.target as Node)) return pool.leave();
             const [x, y] = at(event);
-            sea.move(x, y, event.timeStamp);
-            const under = holding ? null : sea.hover(x, y);
-            pool.style.cursor = holding ? 'grabbing' : under === 'link' ? 'pointer' : under ? 'grab' : '';
+            pool.move(x, y, event.timeStamp);
+            const under = holding ? null : pool.hover(x, y);
+            basin.style.cursor = holding ? 'grabbing' : under === 'link' ? 'pointer' : under ? 'grab' : '';
         }, options);
         const release = () => {
             if (!holding) return;
             holding = false;
-            this.moved = sea.release();
+            basin.style.cursor = '';
+            this.moved = pool.release();
         };
         window.addEventListener('pointerup', release, options);
         window.addEventListener('pointercancel', release, options);
     }
 
-    // Where the rocket comes down, across the pool.
-    private mooring(): number {
-        const width = this.pool().nativeElement.clientWidth;
-        return width * (width < 800 ? 0.88 : 0.64);
+    // Where the water meets the rocket. Matches `#mark-land` in the styles.
+    private mooring(): { x: number; y: number } {
+        const { clientWidth: width, clientHeight: height } = this.basin().nativeElement;
+        return { x: width * (width < 800 ? 0.88 : 0.64), y: height * 0.605 };
     }
 
-    private toys(width: number, icons: HTMLImageElement[]): Floater[] {
+    private toys(width: number, height: number, icons: HTMLImageElement[]): Floater[] {
         const phone = width < 800;
         const clamp = (low: number, value: number, high: number) => Math.max(low, Math.min(high, value));
         const type = phone ? width * 0.108 : clamp(52, width * 0.066, 112);
-        const side = clamp(56, width * 0.062, 96);
-        const places = phone ? [0.11, 0.295, 0.48, 0.665] : [0.12, 0.24, 0.36, 0.48];
+        const side = phone ? width * 0.205 : clamp(88, width * 0.08, 124);
 
-        // Heavy, and tied down: they rock with the water but hardly travel. Each
-        // sits a little out of step with the next, as they always have.
+        // Each letter sits a little out of step with the next, as they always have.
         const word: Floater[] = letters(this.heading, type).map((letter, i) => ({
-            ...letter, lane: 0, x: width * (phone ? 0.2 : 0.135) + letter.at, dip: 0.2 + (i % 2) * 0.07, mass: 9, tether: 64,
-            lean: [-0.03, 0.04, -0.02, 0.05, -0.04, 0.02, -0.03, 0.04, -0.02][i]
+            ...letter, kind: 'letter', x: width * (phone ? 0.2 : 0.135) + letter.at, y: height * 0.585 + (i % 2) * type * 0.05,
+            dip: 0.13, lean: [-0.03, 0.04, -0.02, 0.05, -0.04, 0.02, -0.03, 0.04, -0.02][i]
         }));
-        const cards: Floater[] = this.links.map((_, i) => {
+        const cards: Floater[] = this.links.map((link, i) => {
             const anchor = this.anchors()[i].nativeElement;
-            anchor.style.width = anchor.style.height = `${side}px`;
+            anchor.style.width = anchor.style.height = `${side + 10}px`;
             return {
-                ...card(icons[i], side), lane: 1, x: width * places[i], dip: 0.22, mass: 1,
-                lean: i % 2 ? 0.105 : -0.105, link: anchor
+                ...card(link.name, icons[i], side), kind: 'link', link: anchor,
+                x: width * (phone ? 0.13 + i * 0.2465 : 0.135 + i * 0.125), y: height * (phone ? 0.725 : 0.765), dip: 0.1,
+                lean: i % 2 ? 0.07 : -0.07
             };
         });
         const ring: Floater = {
-            ...duck(phone ? width * 0.22 : clamp(130, width * 0.135, 200)), lane: 1, x: width * (phone ? 0.875 : 0.74), dip: 0.3, mass: 1.6
+            ...duck(phone ? width * 0.3 : clamp(130, width * 0.135, 200)), kind: 'toy',
+            x: width * (phone ? 0.34 : 0.76), y: height * (phone ? 0.85 : 0.72), dip: 0.13, lean: 0
         };
         return [...word, ...cards, ring];
     }

@@ -109,10 +109,11 @@ export class FlightComponent {
         this.host.classList.remove('lent');
     }
 
-    // Rocks the rocket with the water it has come down in.
-    ride(rise: number, tilt: number): void {
-        const float = this.craftRef().nativeElement.querySelector<HTMLElement>('.float')!;
-        float.style.transform = rise || tilt ? `translateY(${rise}px) rotate(${tilt}rad)` : '';
+    // Rocks the rocket in the water it has come down in, with its feet under.
+    ride(sway: { rise: number; tilt: number } | null): void {
+        const { style } = this.craftRef().nativeElement.querySelector<HTMLElement>('.float')!;
+        style.transform = sway ? `translateY(${sway.rise}px) rotate(${sway.tilt}rad)` : '';
+        style.clipPath = sway ? 'inset(-200% -200% 29% -200%)' : '';
     }
 
     private fly(): () => void {
@@ -141,7 +142,7 @@ export class FlightComponent {
                 }
             }
             this.landed.set(place.t > 0.992);
-            if (!this.landed()) this.ride(0, 0);
+            if (!this.landed()) this.ride(null);
             draw();
         };
 
@@ -169,6 +170,7 @@ export class FlightComponent {
         const settle = () => {
             const route = this.plot();
             this.draw(route, route.end, { turn: 0, wake: 0 });
+            this.landed.set(true);
         };
         const resize = new ResizeObserver(settle);
         resize.observe(this.host);

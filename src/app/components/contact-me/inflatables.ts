@@ -56,12 +56,12 @@ export function letters(text: string, size: number): (Toy & { at: number })[] {
     });
 }
 
-// A plain square of card with an icon on it, as it always was.
-export function card(icon: HTMLImageElement, side: number): Toy {
+// A plain square of card with an icon and its name on it.
+export function card(name: string, icon: HTMLImageElement, side: number): Toy {
     return toy(side, side, context => {
         const paper = context.createLinearGradient(0, 0, 0, side);
         paper.addColorStop(0, '#ffffff');
-        paper.addColorStop(1, '#eaf1f3');
+        paper.addColorStop(1, '#eef4f5');
         context.save();
         drop(context, -2, 4, 8);
         context.fillStyle = paper;
@@ -69,8 +69,14 @@ export function card(icon: HTMLImageElement, side: number): Toy {
         context.roundRect(0, 0, side, side, 4);
         context.fill();
         context.restore();
-        const scale = side * 0.52 / Math.max(icon.width, icon.height);
-        context.drawImage(icon, (side - icon.width * scale) / 2, side * 0.13 + (side * 0.52 - icon.height * scale) / 2, icon.width * scale, icon.height * scale);
+
+        const box = side * 0.4;
+        const scale = box / Math.max(icon.width, icon.height);
+        context.drawImage(icon, (side - icon.width * scale) / 2, side * 0.14 + (box - icon.height * scale) / 2, icon.width * scale, icon.height * scale);
+        context.fillStyle = '#10243a';
+        context.font = `600 ${Math.max(12, side * 0.15)}px Inter, system-ui, sans-serif`;
+        context.textAlign = 'center';
+        context.fillText(name, side / 2, side * 0.76);
     });
 }
 

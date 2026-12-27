@@ -23,7 +23,7 @@
 </div>
 
 <!-- A pool at the edge of a city. -->
-<section class="pool" #pool aria-labelledby="contact-heading" [class.afloat]="afloat()">
+<section class="pool" #basin aria-labelledby="contact-heading" [class.afloat]="afloat()">
     <div class="scenery" aria-hidden="true">
         <div id="sun"></div>
         <svg class="city" viewBox="0 -210 1600 210" preserveAspectRatio="xMidYMax slice">
@@ -45,6 +45,7 @@
             <path [attr.d]="city.windows" fill="#ffd79a" opacity="0.8" />
         </svg>
         <div class="basin"></div>
+        <canvas #surface class="surface"></canvas>
         <div class="grain"></div>
         <svg id="ladder" viewBox="0 0 59 118" fill="#fff">
             <path d="M1 20H54V29H1Z M2 41H55V50H2Z M1 63H54V72H1Z M1 86H54V95H1Z" />
@@ -52,7 +53,7 @@
         </svg>
     </div>
 
-    <canvas #water class="water" aria-hidden="true"></canvas>
+    <canvas #floats class="floats" aria-hidden="true"></canvas>
     <i class="mark" id="mark-land" data-flight="land" aria-hidden="true"></i>
     <div class="deck" aria-hidden="true"><div class="board"></div></div>
 
@@ -64,8 +65,10 @@
             <li>
                 <a #anchor draggable="false" [href]="link.href" [target]="link.external ? '_blank' : '_self'" rel="noopener"
                    (click)="follow($event)" (dragstart)="$event.preventDefault()">
-                    <span class="square"><img [src]="link.icon" alt="" width="40" height="40" draggable="false"></span>
-                    <span class="name">{{ link.name }}</span>
+                    <span class="square">
+                        <img [src]="link.icon" alt="" width="32" height="32" draggable="false">
+                        <span class="name">{{ link.name }}</span>
+                    </span>
                 </a>
             </li>
         }
