@@ -1,0 +1,19 @@
+<h2 id="languages-heading" class="unseen">Languages</h2>
+
+<div class="astronaut" #stage [class.live]="live()" aria-hidden="true">
+    <img src="assets/astronaut.webp" alt="" width="900" height="900" loading="lazy">
+    <canvas #canvas></canvas>
+</div>
+
+<ul role="list">
+    @for (language of languages; track language.name) {
+        <li #bubble [class.said]="saying() === $index">
+            <p class="hello" [lang]="language.code">{{ language.hello }}</p>
+            <h3>{{ language.name }}</h3>
+            <p class="level">{{ language.level }}</p>
+        </li>
+    }
+</ul>
+
+<i class="mark" id="mark-in" data-flight="via" aria-hidden="true"></i>
+<i class="mark" id="mark-out" data-flight="via" aria-hidden="true"></i>

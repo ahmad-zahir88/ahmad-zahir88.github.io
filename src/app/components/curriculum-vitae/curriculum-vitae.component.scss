@@ -11,28 +11,20 @@
 }
 
 .education{
-    padding: 18svh 6vw 14svh;
+    padding: 14svh 6vw 7svh;
 }
 
-h2, h3{
+h3{
     margin: 0;
     font-family: 'Bricolage Grotesque', 'Inter', system-ui, sans-serif;
     letter-spacing: -0.025em;
     text-wrap: balance;
 }
 
-h2{
-    font-size: clamp(2.5rem, 4.6vw, 4.25rem);
-    font-weight: 800;
-    line-height: 1;
-    // Clear of the rocket, which comes in from the left.
-    margin-left: max(40%, calc(50% - 7.8rem));
-}
-
 .chart{
     position: relative;
     max-width: 78rem;
-    margin: 4svh auto 0;
+    margin: 0 auto;
 
     svg{
         display: block;
@@ -113,11 +105,6 @@ h2{
 #mark-3{ left: 92%; top: 26%; }
 
 @media (max-width: 800px){
-    h2{
-        margin-left: 0;
-        text-align: center;
-    }
-
     .lines{
         stroke-width: 6;
     }

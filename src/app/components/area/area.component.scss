@@ -62,14 +62,6 @@ button:focus-visible, .face:focus-visible{
     border-radius: 0.25rem;
 }
 
-.unseen{
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-}
-
 // The name on a planet is lit from within, and is the way down to it.
 .title{
     position: relative;
