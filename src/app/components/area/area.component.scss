@@ -296,14 +296,8 @@ dialog app-smoke{
         font-weight: 600;
     }
 
-    // One role has the page to itself.
-    &:not(.many) h3{
-        font-size: calc(var(--r) * 0.105);
-        font-weight: 800;
-        line-height: 1;
-    }
-
-    &:not(.many) .role{
+    // The date goes last, under the place.
+    .role{
         display: grid;
 
         .when{
@@ -311,27 +305,20 @@ dialog app-smoke{
         }
     }
 
+    // One role has the page to itself.
+    &:not(.many) h3{
+        font-size: calc(var(--r) * 0.105);
+        font-weight: 800;
+        line-height: 1;
+    }
+
     &.many{
-        gap: calc(var(--r) * 0.075);
-        width: fit-content;
-        text-align: left;
-
-        .role{
-            display: grid;
-            grid-template-columns: 9.5em 1fr;
-            align-items: baseline;
-            gap: 1.75em;
-            width: 100%;
-        }
-
-        .when{
-            margin: 0;
-            text-align: right;
-            text-wrap: nowrap;
-        }
+        gap: calc(var(--r) * 0.07);
 
         h3{
-            font-size: calc(var(--r) * 0.064);
+            font-size: calc(var(--r) * 0.078);
+            font-weight: 800;
+            line-height: 1;
         }
     }
 }
@@ -585,21 +572,7 @@ dialog app-smoke{
     }
 
     .log.many{
-        gap: 1.5rem;
-
-        .role{
-            grid-template-columns: 1fr;
-            gap: 0.2em;
-            text-align: center;
-        }
-
-        .when{
-            text-align: center;
-        }
-
-        h3{
-            font-size: calc(var(--r) * 0.066);
-        }
+        gap: 1.6rem;
     }
 
     .points{

@@ -91,7 +91,7 @@ export const AREAS: Area[] = [
     },
     {
         id: 'software',
-        name: 'Software Engineering',
+        name: 'Web Development',
         faces: [
             {
                 name: 'Experience',
