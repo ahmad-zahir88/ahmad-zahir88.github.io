@@ -2,12 +2,10 @@ import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, NgZone, 
 import { gsap } from 'gsap';
 import { Observer } from 'gsap/Observer';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { AWS_SECURITY, Certificate } from '../curriculum-vitae/areas';
+import { AWS_SECURITY } from '../curriculum-vitae/areas';
 import { Homeward } from '../homeward/homeward.component';
-import { PatchComponent } from '../patch/patch.component';
 import { RocketComponent } from '../rocket/rocket.component';
 import { SmokeComponent } from '../smoke/smoke.component';
-import { isSmallScreen } from '../../small-screen';
 
 gsap.registerPlugin(Observer, ScrollTrigger);
 
@@ -37,7 +35,7 @@ const REST_MS = 700;
     templateUrl: './personal-info.component.html',
     styleUrls: ['./personal-info.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [PatchComponent, RocketComponent, SmokeComponent]
+    imports: [RocketComponent, SmokeComponent]
 })
 export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
     private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -51,16 +49,10 @@ export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
     // Set while there is a rocket to raise.
     private ignite?: () => void;
 
-    protected readonly badges: (Pick<Certificate, 'name' | 'patch'> & { url?: string })[] = [
-        {
-            name: 'INTP', url: 'https://www.16personalities.com/intp-personality',
-            patch: { above: 'PERSONALITY', below: 'TYPE', motif: 'word', word: 'INTP', field: '#6b3f8f', edge: '#ffe066', thread: '#fff3d6' }
-        },
+    protected readonly chips: { name: string; url?: string }[] = [
+        { name: 'INTP', url: 'https://www.16personalities.com/intp-personality' },
         AWS_SECURITY,
-        {
-            name: '4+ years in software',
-            patch: { above: 'YEARS IN', below: 'SOFTWARE', motif: 'word', word: '4+', field: '#b8352f', edge: '#fff3d6', thread: '#fff3d6' }
-        }
+        { name: '4+ years in software' }
     ];
 
     // Weighted to the left on load to balance the sun on the right.
@@ -119,15 +111,14 @@ export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
              // The camera drops: hills rise into frame and the name recedes.
              .fromTo(q('.hill-rig'), { y: () => screen() * 0.7 }, { y: 0, stagger: 0.08 }, 'sky')
              .fromTo(q('#rocket-rig'), { y: () => screen() * 0.7 }, { y: 0 }, 'sky')
-             .to(q('#title-rig'), { scale: 0.7, y: () => -screen() * (isSmallScreen() ? 0.31 : 0.27) }, 'sky')
+             .to(q('#title-rig'), { scale: 0.7, y: () => -screen() * (screen() <= 520 ? 0.24 : 0.18) }, 'sky')
              .to(q('.role'), { y: closeUp }, 'sky')
-             .fromTo(q('#badges'), { autoAlpha: 0, y: () => closeUp() + 40 }, { autoAlpha: 1, y: closeUp, duration: 0.8, ease: 'power3.out' }, 'sky+=0.6')
              .to(q('#sun-rig'), { y: () => -screen() * 0.05 }, 'sky')
              .to(q('#clouds-far'), { y: () => -screen() * 0.08 }, 'sky')
              .to(q('#clouds-near'), { y: () => -screen() * 0.16 }, 'sky')
              .to(q('.scroll-hint, .hook'), { autoAlpha: 0, duration: 0.4 }, 'sky')
              // Out of reach of the Tab key until it can be seen.
-             .fromTo(q('#red-button, #dare'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3 }, 'sky+=0.8')
+             .fromTo(q('#red-button, #dare, #chips'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3 }, 'sky+=0.8')
              .addLabel('hills')
              // The rocket rises out from behind the front hill.
              .fromTo(q('.flame'), { scale: 0, transformOrigin: '50% 0%' }, { scale: 1, duration: 0.4, ease: 'power2.out' }, 'hills')
@@ -153,7 +144,7 @@ export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
                 }
             }
         });
-        launch.to(q('#title, #badges'), { autoAlpha: 0, duration: 2 }, 0)
+        launch.to(q('#title'), { autoAlpha: 0, duration: 2 }, 0)
               .to(q('#red-button, #cue'), { autoAlpha: 0, duration: 1.2 }, 0.3)
               // Away it goes: small and nearly out of frame by the time the
               // hills are gone, which leaves the middle to the quote.
@@ -171,7 +162,7 @@ export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
               // The nearer hill moves more (parallax). About me rides with it.
               .to(q('#front-hill-slide'), { x: () => -window.innerWidth * 0.18, y: () => screen() * 0.5, scale: 0.35, transformOrigin: groundOrigin, duration: 7, ease: 'power1.in' }, 0.3)
               .to(q('#back-hill-slide'), { x: () => window.innerWidth * 0.14, y: () => screen() * 0.4, scale: 0.42, transformOrigin: groundOrigin, duration: 7, ease: 'power1.in' }, 0.5)
-              .to(q('#about'), { autoAlpha: 0, duration: 2 }, 1.2)
+              .to(q('#about, #chips'), { autoAlpha: 0, duration: 2 }, 1.2)
               // Climbing through the clouds: they stream down past the rocket.
               .to(q('#clouds-near .cloud-pan'), { y: () => screen() * 1.4, duration: 5, ease: 'power1.in' }, 0.3)
               .to(q('#clouds-far .cloud-pan'), { y: () => screen() * 0.8, duration: 6, ease: 'power1.in' }, 0.3)

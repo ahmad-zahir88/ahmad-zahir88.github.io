@@ -4,21 +4,6 @@
             <h1>Ahmad Zahir Rabbani</h1>
             <p class="hook">Curious by default.</p>
             <p class="role">Security Lead &amp; Software Engineer</p>
-            <ul id="badges" role="list">
-                @for (badge of badges; track badge.name) {
-                    <li>
-                        @if (badge.url) {
-                            <a [href]="badge.url" target="_blank" rel="noopener">
-                                <app-patch [design]="badge.patch" />
-                                <span class="label">{{ badge.name }}</span>
-                            </a>
-                        } @else {
-                            <app-patch [design]="badge.patch" />
-                            <span class="label">{{ badge.name }}</span>
-                        }
-                    </li>
-                }
-            </ul>
         </div>
     </header>
 
@@ -98,6 +83,17 @@
                     <h2 id="about-heading">About me</h2>
                     <p>I have a soft spot for odd ideas. Show me how something works and I’ll wonder what else it could do.</p>
                     <p>For work, I build web platforms, then try to break in before anyone else does.</p>
+                    <ul id="chips" role="list">
+                        @for (chip of chips; track chip.name) {
+                            <li>
+                                @if (chip.url) {
+                                    <a class="chip" [href]="chip.url" target="_blank" rel="noopener">{{ chip.name }}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 9 9 3M4.500 3H9V7.500" /></svg></a>
+                                } @else {
+                                    <span class="chip">{{ chip.name }}</span>
+                                }
+                            </li>
+                        }
+                    </ul>
                 </section>
             </div>
         </div>

@@ -35,7 +35,7 @@ export interface Area {
 
 const FIRM = 'Government-accredited Tech Firm';
 
-// Also worn on the opening screen.
+// Also shown under About me.
 export const AWS_SECURITY: Certificate = {
     name: 'AWS Certified Security – Specialty', when: 'Jun 2026',
     url: 'https://www.credly.com/badges/6a6f6106-186b-41c3-b746-5dda8a2fa774/public_url',
