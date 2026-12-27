@@ -56,7 +56,6 @@ export class ContactMeComponent {
     private readonly board = viewChild.required<ElementRef<HTMLElement>>('board');
     private readonly grip = viewChild.required<ElementRef<HTMLElement>>('grip');
     private readonly homeward = inject(Homeward);
-    private presses = 0;
     private readonly quit = new AbortController();
     private pool?: Pool;
     private still = false;
@@ -83,14 +82,14 @@ export class ContactMeComponent {
         if (this.moved && (event as MouseEvent).detail) event.preventDefault();
     }
 
-    // The diving board gives under a push. Three of them earn a hint.
+    // The diving board gives under a push, and that or a look at it earns a hint.
     protected press(event: Event): void {
         // The rocket cannot be dragged with a keyboard, so once the hint is
         // out the next press does it.
         const rocket = this.hint() && !(event as MouseEvent).detail && this.flight?.landed() && this.pool?.keep();
         if (rocket) return this.windUp(this.pool!, rocket.x, rocket.y);
         this.bounce(16);
-        if (++this.presses === 3) this.hint.set(true);
+        this.hint.set(true);
     }
 
     private bounce(dip: number): void {

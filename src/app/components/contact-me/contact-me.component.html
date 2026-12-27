@@ -62,7 +62,7 @@
     <canvas #floats class="floats" aria-hidden="true"></canvas>
     <i class="mark" id="mark-land" data-flight="land" aria-hidden="true"></i>
     <div class="deck" aria-hidden="true"></div>
-    <button type="button" class="board" #board aria-label="Diving board" [disabled]="!playful()" (click)="press($event)">
+    <button type="button" class="board" #board aria-label="Diving board" [disabled]="!playful()" (click)="press($event)" (pointerenter)="hint.set(playful())">
         <span class="stand"></span>
         <span class="plank">
             <span class="face top"><span class="tip"></span></span>
