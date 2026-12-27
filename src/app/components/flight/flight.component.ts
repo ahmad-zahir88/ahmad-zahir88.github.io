@@ -3,6 +3,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { TILT, VIEW } from '../planet/planet-frame';
 import { RocketComponent } from '../rocket/rocket.component';
+import { SmokeComponent } from '../smoke/smoke.component';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -22,6 +23,7 @@ interface Route {
     entry: number; // scroll positions where re-entry begins and the chute opens
     chute: number;
     screen: number;
+    planets: { x: number; y: number; r: number }[];
 }
 
 // The rocket on the screen: where its feet are, its tilt and its height.
@@ -30,11 +32,6 @@ export interface Whereabouts {
     y: number;
     angle: number;
     height: number;
-}
-
-interface Attitude {
-    turn: number; // 0 flying on, 180 flying back up the page
-    wake: number; // 1 when the wake trails up the page, -1 when it trails down
 }
 
 // Share of the screen a planet travels while the rocket rounds it.
@@ -61,18 +58,19 @@ const smooth = (from: number, to: number, value: number) => {
     selector: 'app-flight',
     templateUrl: './flight.component.html',
     styleUrl: './flight.component.scss',
-    imports: [RocketComponent]
+    imports: [RocketComponent, SmokeComponent]
 })
 export class FlightComponent {
-    protected readonly wake = Array.from({ length: 24 });
-
     // True once the rocket is in the water at the end of the page.
     readonly landed = signal(false);
 
     private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     private readonly craftRef = viewChild.required<ElementRef<HTMLElement>>('craft');
-    private puffs: HTMLElement[] = [];
+    private readonly smoke = viewChild.required(SmokeComponent);
+    private trail?: { x: number; y: number }; // where it last left smoke
+    private sheet = 0; // how far down the page the sheet of smoke is
     private rocket?: HTMLElement;
+    private behind = false;
     private last = { x: 0, y: 0, angle: 0, scale: 1 };
 
     constructor() {
@@ -80,7 +78,6 @@ export class FlightComponent {
         const destroyRef = inject(DestroyRef);
 
         afterNextRender(() => zone.runOutsideAngular(() => {
-            this.puffs = Array.from(this.host.querySelectorAll<HTMLElement>('.wake .puff'));
             const mm = gsap.matchMedia();
             mm.add('(prefers-reduced-motion: no-preference)', () => this.fly());
             mm.add('(prefers-reduced-motion: reduce)', () => this.moor());
@@ -120,7 +117,7 @@ export class FlightComponent {
     private fly(): () => void {
         let route = this.plot();
         const place = { t: 0 };
-        const attitude: Attitude = { turn: 0, wake: 1 };
+        const attitude = { turn: 0 }; // 180 when flying back up the page
         const flame = this.craftRef().nativeElement.querySelector('.flame');
         const burn = gsap.quickTo(flame, 'scaleY', { duration: 0.35, ease: 'power2.out' });
         const idle = gsap.delayedCall(0.2, () => burn(0.45)).pause();
@@ -139,13 +136,22 @@ export class FlightComponent {
                 idle.restart(true);
                 if (onward !== moved > 0) {
                     onward = moved > 0;
-                    gsap.to(attitude, { turn: onward ? 0 : 180, wake: onward ? 1 : -1, duration: 0.55, ease: 'power2.out', overwrite: true, onUpdate: draw });
+                    gsap.to(attitude, { turn: onward ? 0 : 180, duration: 0.55, ease: 'power2.out', overwrite: true, onUpdate: draw });
                 }
             }
             this.landed.set(place.t > 0.992);
             if (!this.landed()) this.ride(null);
             draw();
+            this.puff(route);
         };
+
+        // Smoke hangs where it was left while the page moves under the screen.
+        const follow = () => {
+            const down = this.smoke().sheetTop() - this.host.getBoundingClientRect().top;
+            this.smoke().shift(0, this.sheet - down);
+            this.sheet = down;
+        };
+        window.addEventListener('scroll', follow, { passive: true });
 
         gsap.to(place, {
             t: 1,
@@ -161,6 +167,7 @@ export class FlightComponent {
         };
         ScrollTrigger.addEventListener('refresh', replot);
         return () => {
+            window.removeEventListener('scroll', follow);
             ScrollTrigger.removeEventListener('refresh', replot);
             this.landed.set(false);
         };
@@ -170,7 +177,7 @@ export class FlightComponent {
     private moor(): () => void {
         const settle = () => {
             const route = this.plot();
-            this.draw(route, route.end, { turn: 0, wake: 0 });
+            this.draw(route, route.end, { turn: 0 });
             this.landed.set(true);
         };
         const resize = new ResizeObserver(settle);
@@ -184,7 +191,7 @@ export class FlightComponent {
         const screen = window.innerHeight;
         const start = top - 0.85 * screen;
         const end = top + box.height - screen;
-        const route: Route = { knots: [], start, end, entry: end, chute: end, screen };
+        const route: Route = { knots: [], start, end, entry: end, chute: end, screen, planets: [] };
 
         // Swings in from the left, having gone round the moon.
         route.knots.push({ s: start, x: -0.14 * box.width, y: -0.42 * screen, depth: 1 });
@@ -198,6 +205,7 @@ export class FlightComponent {
             const kind = mark.dataset['flight'];
 
             if (kind === 'orbit') {
+                route.planets.push({ x, y, r: at.width / 2 / VIEW });
                 route.knots.push(...this.round(mark, x, y, s, at.width / 2 / VIEW, screen, Math.min(x, box.width - x) - 26));
             } else {
                 route.knots.push({ s: kind === 'land' ? end : s, x, y, depth: 1 });
@@ -233,7 +241,7 @@ export class FlightComponent {
         });
     }
 
-    private draw(route: Route, s: number, attitude: Attitude): void {
+    private draw(route: Route, s: number, attitude: { turn: number }): void {
         const { screen, entry, chute, end } = route;
         const spot = this.locate(route.knots, s);
         // 0 flying nose first, 1 hanging upright under the parachute.
@@ -252,7 +260,8 @@ export class FlightComponent {
         const width = craft.offsetWidth;
         const height = craft.offsetHeight;
         craft.style.visibility = 'visible';
-        craft.style.zIndex = spot.depth < -0.04 ? '1' : '3';
+        this.behind = spot.depth < -0.04;
+        craft.style.zIndex = this.behind ? '1' : '3';
         craft.style.transform = `translate(${spot.x - width / 2 + swing * 16}px, ${spot.y - height / 2}px) rotate(${angle}deg) scale(${scale})`;
         // The shade stays on the side away from the light, up to the right.
         const lean = angle * Math.PI / 180;
@@ -267,15 +276,41 @@ export class FlightComponent {
         const open = smooth(chute - 0.04 * screen, chute + 0.16 * screen, s) * (1 - settle);
         canopy.style.opacity = `${Math.min(1, open * 3)}`;
         canopy.style.transform = `rotate(${settle * 50}deg) scale(${0.15 + 0.85 * open}, ${0.35 + 0.65 * open})`;
+    }
 
-        this.puffs.forEach((puff, i) => {
-            const age = (i + 1) / this.puffs.length;
-            const back = this.locate(route.knots, s - attitude.wake * (0.045 + 0.26 * age) * screen);
-            puff.style.visibility = hang < 1 && Math.abs(attitude.wake) > 0.05 ? 'visible' : 'hidden';
-            puff.style.opacity = `${0.75 * (1 - age) * (1 - hang)}`;
-            puff.style.zIndex = back.depth < -0.04 ? '1' : '2';
-            puff.style.transform = `translate(${back.x}px, ${back.y}px) scale(${(1 - 0.75 * age) * (1 + 0.16 * back.depth)})`;
-        });
+    // Leaves smoke behind for as far as the rocket has come since last time.
+    private puff(route: Route): void {
+        const { x, y, angle, scale } = this.last;
+        const lean = angle * Math.PI / 180;
+        const tall = this.craftRef().nativeElement.offsetHeight * scale;
+        const tail = { x: x - Math.sin(lean) * tall * 0.46, y: y + Math.cos(lean) * tall * 0.46 };
+        const from = this.trail ?? tail;
+        const far = Math.hypot(tail.x - from.x, tail.y - from.y);
+        const gap = tall * 0.075;
+        if (this.trail && far < gap) return;
+        this.trail = tail;
+
+        const s = window.scrollY;
+        // Engine off for the parachute, and no streak after a jump down the page.
+        if (s > route.chute - 0.3 * route.screen || far > route.screen * 0.6 || this.host.classList.contains('lent')) return;
+        const smoke = this.smoke();
+        const planet = route.planets.reduce<Route['planets'][number] | undefined>((near, one) =>
+            !near || Math.abs(one.y - y) < Math.abs(near.y - y) ? one : near, undefined);
+        if (planet) smoke.hideBehind(planet.x, planet.y - this.sheet, planet.r);
+        const count = Math.min(20, Math.floor(far / gap));
+        for (let i = 1; i <= count; i++) {
+            const t = i / count;
+            smoke.blow({
+                x: from.x + (tail.x - from.x) * t,
+                y: from.y + (tail.y - from.y) * t - this.sheet,
+                vx: -Math.sin(lean) * tall * 0.5 + (Math.random() - 0.5) * tall * 0.25,
+                vy: Math.cos(lean) * tall * 0.5 + (Math.random() - 0.5) * tall * 0.25,
+                size: tall * (0.11 + Math.random() * 0.08),
+                life: 0.8 + Math.random() * 0.7,
+                heat: 0.8,
+                behind: this.behind
+            });
+        }
     }
 
     // Cubic through the knots. Each knot leans towards its nearer neighbour and

@@ -75,6 +75,10 @@ h2{
         line-height: 1.15;
     }
 
+    p + p{
+        margin-top: 0;
+    }
+
     p{
         margin: 0.4rem 0 0;
         color: #f1ead9;
@@ -89,7 +93,7 @@ h2{
 }
 
 #degree-anu{
-    left: 40%;
+    left: 34.5%;
     top: 87%;
 }
 

@@ -1,10 +1,6 @@
-<ng-content />
+<app-smoke />
 
-<div class="wake" aria-hidden="true">
-    @for (puff of wake; track $index) {
-        <span class="puff"></span>
-    }
-</div>
+<ng-content />
 
 <div class="craft" #craft aria-hidden="true">
     <div class="float">

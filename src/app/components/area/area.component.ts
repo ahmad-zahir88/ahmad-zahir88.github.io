@@ -1,17 +1,31 @@
 import { Component, DestroyRef, ElementRef, NgZone, afterNextRender, inject, input, signal, viewChild } from '@angular/core';
 import { gsap } from 'gsap';
-import { Area } from '../curriculum-vitae/areas';
+import { Area, PointIcon } from '../curriculum-vitae/areas';
 import { FlightComponent } from '../flight/flight.component';
 import { PatchComponent } from '../patch/patch.component';
 import { PlanetComponent } from '../planet/planet.component';
 import { DISTANCE } from '../planet/planet-frame';
 import { Frame } from '../planet/planet-look';
 import { RocketComponent } from '../rocket/rocket.component';
+import { SmokeComponent } from '../smoke/smoke.component';
+import { TOOL_ICONS } from './tool-icons';
 import { isSmallScreen } from '../../small-screen';
 
 // Degrees between one face and the next. A wide neighbour still shows round the
 // edge, which is the hint to slide, without crowding the one being read.
 const SPACING = 84;
+
+// Wheel events closer together than this belong to one gesture, which turns the
+// planet once however hard the flick. Someone still turning the wheel this long
+// after it has come to rest wants the next side.
+const GESTURE_GAP_MS = 180;
+const REST_MS = 700;
+
+const POINT_ICONS: Record<PointIcon, string> = {
+    certificate: 'M12 2.500 A 6 6 0 1 1 12 14.500 A 6 6 0 1 1 12 2.500 M8.200 13.200 L 7 21.500 L 12 18.700 L 17 21.500 L 15.800 13.200 M9.600 8.600 L 11.400 10.400 L 14.600 6.900',
+    search: 'M10.500 3.500 A 7 7 0 1 1 10.500 17.500 A 7 7 0 1 1 10.500 3.500 M15.700 15.700 L 21 21 M8 10.500 H 13 M10.500 8 V 13',
+    shield: 'M12 2.500 L 20 5.500 V 11.500 C 20 16.500 16.700 20 12 21.500 C 7.300 20 4 16.500 4 11.500 V 5.500 Z M8.500 11.800 L 11 14.300 L 15.700 9.300'
+};
 
 interface Spot {
     el: HTMLElement;
@@ -22,23 +36,29 @@ interface Spot {
 // One planet on the page, and its surface. Landing zooms in on it where it is,
 // so a planet on the left stays on the left, and sets the rocket down on its
 // horizon. What the area holds is written on the ground; sliding the planet
-// brings the next side round. Launching the rocket is the way back out.
+// brings the next side round, and so does scrolling. Scrolling on past the last
+// side, or back past the first, launches the rocket and returns to the page.
 @Component({
     selector: 'app-area',
     templateUrl: './area.component.html',
     styleUrl: './area.component.scss',
-    imports: [PatchComponent, PlanetComponent, RocketComponent],
+    imports: [PatchComponent, PlanetComponent, RocketComponent, SmokeComponent],
     host: { '[class.right]': "side() === 'right'" }
 })
 export class AreaComponent {
     readonly area = input.required<Area>();
     readonly side = input<'left' | 'right'>('left');
 
+    // Whether to point out that the planet can be landed on.
+    readonly hint = input(false);
+
     protected readonly current = signal(0);
-    protected readonly dust = Array.from({ length: 8 });
+    protected readonly toolIcons = TOOL_ICONS;
+    protected readonly pointIcons = POINT_ICONS;
 
     private readonly flight = inject(FlightComponent, { optional: true });
     private readonly planet = viewChild.required(PlanetComponent);
+    private readonly smoke = viewChild.required(SmokeComponent);
     private readonly ground = viewChild.required<ElementRef<HTMLDialogElement>>('ground');
     private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     private readonly quit = new AbortController();
@@ -51,6 +71,7 @@ export class AreaComponent {
     private visiting = false;
     private leaving = false;
     private arrived = false;
+    private restedAt = 0;
 
     constructor() {
         const zone = inject(NgZone);
@@ -89,6 +110,7 @@ export class AreaComponent {
         document.documentElement.style.overflow = 'hidden';
         dialog.showModal();
         this.landedIn = this.size();
+        void this.smoke().warm();
         await planet.visit(dialog.querySelector<HTMLElement>('.space')!);
         // A visit given up on may finish loading after the next one has.
         if (this.arrived) return;
@@ -116,7 +138,7 @@ export class AreaComponent {
             .to(parts.lander, { x: pad.x, y: pad.y, duration: 0.75, ease: 'power2.out' }, 1.2)
             .fromTo(parts.flame, { scaleY: 0.7, transformOrigin: '50% 0%' }, { scaleY: 1.15, duration: 1.1 }, 0)
             .to(parts.flame, { scaleY: 0, duration: 0.3, ease: 'power2.in' }, 1.7)
-            .add(this.kick(parts.dust), 1.5)
+            .call(() => this.kick(), undefined, 1.55)
             // The writing comes on like town lights.
             .fromTo(parts.lights, { '--lit': 0 }, { '--lit': 1, duration: 0.5, ease: 'power2.out', stagger: 0.06 }, 1.15)
             .call(() => dialog.querySelector<HTMLElement>('[aria-selected=true]')?.focus({ preventScroll: true }), undefined, 1.5)
@@ -153,7 +175,7 @@ export class AreaComponent {
             .to(parts.lights, { '--lit': 0, duration: 0.3, ease: 'power1.out' }, 0)
             .fromTo(parts.flame, { scaleY: 0 }, { scaleY: 1.3, duration: 0.35, ease: 'power2.out' }, 0)
             .to(parts.lander, { x: '+=2.5', duration: 0.045, repeat: 9, yoyo: true, ease: 'none' }, 0)
-            .add(this.kick(parts.dust), 0.1)
+            .call(() => this.kick(), undefined, 0.15)
             .to(parts.lander, { x: above.x, y: above.y, duration: 0.75, ease: 'power2.in' }, 0.45)
             .to(zoom, { t: 0, onUpdate: () => planet.show(between(planet.frame(), from, zoom.t), zoom.t, this.sunward()) }, 0.75)
             .to(parts.lander,
@@ -205,7 +227,7 @@ export class AreaComponent {
     private listen(): void {
         const dialog = this.ground().nativeElement;
         const options = { passive: true, signal: this.quit.signal };
-        let held: { id: number; x: number; from: number; moved: number } | null = null;
+        let held: { id: number; x: number; y: number; from: number; moved: number; way?: 'across' | 'along' } | null = null;
         let speed = 0;
         let last = 0;
 
@@ -218,25 +240,34 @@ export class AreaComponent {
                 this.journey.progress(1);
             }
             this.slide?.kill();
-            held = { id: e.pointerId, x: e.clientX, from: this.world.angle, moved: 0 };
+            held = { id: e.pointerId, x: e.clientX, y: e.clientY, from: this.world.angle, moved: 0 };
             speed = 0;
             last = e.timeStamp;
         }, options);
         window.addEventListener('pointermove', e => {
             if (!held || this.leaving || e.pointerId !== held.id) return;
+            const across = Math.abs(e.clientX - held.x);
+            const along = Math.abs(e.clientY - held.y);
+            held.moved = Math.max(held.moved, across, along);
+            // A finger going up or down is scrolling, not sliding.
+            if (!held.way && held.moved > 6) held.way = e.pointerType === 'touch' && along > across ? 'along' : 'across';
+            if (held.way !== 'across') return;
             const before = this.world.angle;
             // The ground stays under the finger.
             const angle = held.from + (e.clientX - held.x) / this.surface().r * 180 / Math.PI;
-            held.moved = Math.max(held.moved, Math.abs(e.clientX - held.x));
-            if (held.moved > 4) this.lift();
+            this.lift();
             this.turnBy(angle - before);
             speed = 0.6 * speed + 0.4 * (angle - before) / Math.max(1, e.timeStamp - last);
             last = e.timeStamp;
         }, options);
         const release = (e: PointerEvent) => {
             if (!held || e.pointerId !== held.id) return;
-            const { moved, from } = held;
+            const { moved, from, way, y } = held;
             held = null;
+            if (way === 'along') {
+                if (Math.abs(e.clientY - y) > 40) this.step(e.clientY < y ? 1 : -1);
+                return;
+            }
             // A tap out in space is a way home.
             if (moved <= 4 && e.type === 'pointerup' && this.isSpace(e.clientX, e.clientY)) this.launch();
             else this.throw(from, this.world.angle + (moved > 4 ? speed * 190 : 0));
@@ -245,18 +276,35 @@ export class AreaComponent {
         window.addEventListener('pointercancel', release, options);
 
         const rest = gsap.delayedCall(0.14, () => this.coast(this.world.angle)).pause();
+        let turned = 0;
         dialog.addEventListener('wheel', e => {
+            const now = performance.now();
+            const fresh = now - turned > GESTURE_GAP_MS || now - this.restedAt > REST_MS;
+            turned = now;
             if (this.leaving) return;
             if (this.journey?.isActive()) {
                 if (this.journey.time() < 2) return;
                 this.journey.progress(1);
             }
-            this.slide?.kill();
-            this.lift();
-            this.turnBy(-gsap.utils.clamp(-14, 14, (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * 0.11));
-            rest.restart(true);
+            // Sideways on a trackpad slides it; up and down goes side by side.
+            if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+                this.slide?.kill();
+                this.lift();
+                this.turnBy(-gsap.utils.clamp(-14, 14, e.deltaX * 0.11));
+                rest.restart(true);
+            } else if (e.deltaY && fresh && !this.slide?.isActive()) {
+                this.step(e.deltaY > 0 ? 1 : -1);
+            }
         }, options);
         this.quit.signal.addEventListener('abort', () => rest.kill());
+    }
+
+    // On to the next side, or off the planet at either end.
+    private step(way: 1 | -1): void {
+        const next = this.current() + way;
+        if (next < 0 || next >= this.area().faces.length) return this.launch();
+        const { step } = this.lap();
+        this.glide((Math.round(this.world.angle / step) - way) * step, 0.95);
     }
 
     private isSpace(x: number, y: number): boolean {
@@ -282,6 +330,7 @@ export class AreaComponent {
         if (this.leaving) return;
         this.journey?.progress(1);
         this.slide?.kill();
+        this.restedAt = Infinity;
         this.lift();
         this.slide = gsap.to(this.world, {
             angle: target,
@@ -290,6 +339,7 @@ export class AreaComponent {
             onUpdate: () => this.turnBy(0),
             onComplete: () => {
                 this.turnBy(0);
+                this.restedAt = performance.now();
                 this.settle();
             }
         });
@@ -362,6 +412,12 @@ export class AreaComponent {
         this.flat = undefined;
         this.planet().show(frame, 1, this.sunward());
         this.wrap();
+        // The way back stands beside the rocket, on the side with room for it.
+        const upright = this.upright();
+        const angle = (lean + (upright ? -13 : 13) * this.sunward()) * Math.PI / 180;
+        const far = frame.r + (upright ? 30 : 54);
+        dialog.style.setProperty('--back-x', `${frame.x + Math.sin(angle) * far}px`);
+        dialog.style.setProperty('--back-y', `${frame.y - Math.cos(angle) * far}px`);
         gsap.set(this.parts().lander, { x: pad.x, y: pad.y, rotation: lean, scale: 1 });
     }
 
@@ -412,20 +468,32 @@ export class AreaComponent {
 
     private settle(): void {
         if (!this.hover || this.leaving) return;
-        const { lander, flame, dust } = this.parts();
+        const { lander, flame } = this.parts();
         const { pad } = this.berth(this.surface());
         this.hover.kill();
         this.hover = gsap.timeline({ onComplete: () => { this.hover = undefined; } })
             .to(lander, { x: pad.x, y: pad.y, duration: 0.4, ease: 'power2.in' }, 0)
             .to(flame, { scaleY: 0, duration: 0.2, ease: 'none' }, 0.3)
-            .add(this.kick(dust), 0.36);
+            .call(() => this.kick(0.5), undefined, 0.36);
     }
 
-    private kick(dust: HTMLElement[]): gsap.core.Timeline {
-        return gsap.timeline()
-            .fromTo(dust,
-                { x: 0, y: 0, scale: 0.3, autoAlpha: 0.85 },
-                { x: i => (i - 3.5) * 26, y: i => -Math.abs(i % 3) * 7, scale: 1.5, autoAlpha: 0, duration: 0.9, ease: 'power2.out' }, 0);
+    // Smoke thrown out along the ground on both sides of the rocket.
+    private kick(strength = 1): void {
+        const { pad, lean } = this.berth(this.surface());
+        const along = lean * Math.PI / 180;
+        const tall = this.parts().lander.offsetHeight;
+        this.smoke().blow(...Array.from({ length: Math.round(22 * strength) }, (_, i) => {
+            const side = (i % 2 ? 1 : -1) * (0.25 + Math.random()) * tall * 1.5 * strength;
+            const up = Math.random() * tall * 0.5;
+            return {
+                x: pad.x, y: pad.y,
+                vx: Math.cos(along) * side + Math.sin(along) * up,
+                vy: Math.sin(along) * side - Math.cos(along) * up,
+                size: tall * (0.1 + Math.random() * 0.1),
+                life: 0.8 + Math.random() * 0.8,
+                heat: 0.4
+            };
+        }));
     }
 
     private parts() {
@@ -435,8 +503,7 @@ export class AreaComponent {
             space: all('.space')[0],
             lander: all('.lander')[0],
             flame: all('.lander .flame')[0],
-            dust: all('.dust span'),
-            lights: [...all('.name'), ...all('.spot'), ...all('.tabs'), ...all('.launch')]
+            lights: [...all('.name'), ...all('.spot'), ...all('.tabs'), ...all('.back'), ...all('.onward')]
         };
     }
 }

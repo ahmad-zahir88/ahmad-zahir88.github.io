@@ -8,7 +8,7 @@ export interface PlanetLook {
     air: string;
     roll: number;    // degrees, clockwise on screen
     seconds: number; // one full turn
-    ring?: { style: 'plates' | 'film'; color: string };
+    ring?: { style: 'plates' | 'beads'; color: string };
     moons?: string[]; // a colour for each
 }
 

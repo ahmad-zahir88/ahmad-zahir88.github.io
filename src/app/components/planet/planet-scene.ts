@@ -101,14 +101,15 @@ const RING_STYLE = {
             return vec4(uColor * mix(1.0, 0.72, inner), max(inner * 0.75, plates * 0.86));
         }
     `,
-    // A strip of film: frames down the middle, sprocket holes at both edges.
-    film: /* glsl */`
+    // Beads on a wire, large and small, like values passing down a line.
+    beads: /* glsl */`
         vec4 ring(float across, float around){
-            float edge = abs(across - 0.5) * 2.0;
-            float hole = step(0.7, edge) * step(edge, 0.9) * step(0.32, fract(around * 132.0)) * step(fract(around * 132.0), 0.78);
-            float frame = step(edge, 0.52) * step(0.05, fract(around * 33.0)) * step(fract(around * 33.0), 0.95);
-            vec3 color = mix(uColor * 0.09, uColor * mix(0.62, 1.0, fract(floor(around * 33.0) * 0.618)), frame);
-            return vec4(color, 0.96 * (1.0 - hole));
+            float wire = step(abs(across - 0.5), 0.035);
+            float turn = around * 44.0;
+            float size = mix(0.16, 0.42, fract(floor(turn) * 0.618));
+            vec2 from = vec2((fract(turn) - 0.5) * ${(Math.PI * (RING.inner + RING.outer) / (RING.outer - RING.inner) / 44).toFixed(3)}, across - 0.5);
+            float bead = step(length(from), size);
+            return vec4(uColor * mix(0.6, 1.0, bead), max(wire * 0.7, bead * 0.95));
         }
     `
 };

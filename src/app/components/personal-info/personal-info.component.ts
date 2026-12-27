@@ -3,6 +3,7 @@ import { gsap } from 'gsap';
 import { Observer } from 'gsap/Observer';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { RocketComponent } from '../rocket/rocket.component';
+import { SmokeComponent } from '../smoke/smoke.component';
 
 gsap.registerPlugin(Observer, ScrollTrigger);
 
@@ -32,7 +33,7 @@ const REST_MS = 700;
     templateUrl: './personal-info.component.html',
     styleUrls: ['./personal-info.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [RocketComponent]
+    imports: [RocketComponent, SmokeComponent]
 })
 export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
     private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -40,6 +41,10 @@ export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
     private mm?: gsap.MatchMedia;
 
     @ViewChild('stage') stage!: ElementRef<HTMLElement>;
+    @ViewChild(SmokeComponent) smoke!: SmokeComponent;
+
+    // Set while there is a rocket to raise.
+    private ignite?: () => void;
 
     // Weighted to the left on load to balance the sun on the right.
     readonly cloudLayers: { name: string; clouds: Cloud[] }[] = [
@@ -55,9 +60,6 @@ export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
         ] }
     ];
 
-    // Horizontal drift of each smoke puff as the rocket rises, in rocket widths.
-    readonly puffs = [-1.4, -0.9, -0.4, 0.4, 0.9, 1.4];
-
     ngAfterViewInit(): void {
         this.zone.runOutsideAngular(() => {
             this.mm = gsap.matchMedia();
@@ -68,6 +70,11 @@ export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
 
     ngOnDestroy(): void {
         this.mm?.revert();
+    }
+
+    // The red button.
+    protected press(): void {
+        this.zone.runOutsideAngular(() => this.ignite?.());
     }
 
     private setUpMotion(): () => void {
@@ -94,15 +101,15 @@ export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
              .to(q('#sun-rig'), { y: () => -screen() * 0.05 }, 'sky')
              .to(q('#clouds-far'), { y: () => -screen() * 0.08 }, 'sky')
              .to(q('#clouds-near'), { y: () => -screen() * 0.16 }, 'sky')
-             .to(q('.scroll-hint'), { autoAlpha: 0, duration: 0.4 }, 'sky')
+             .to(q('.scroll-hint, .tagline'), { autoAlpha: 0, duration: 0.4 }, 'sky')
+             // Out of reach of the Tab key until it can be seen.
+             .fromTo(q('#red-button, #dare'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3 }, 'sky+=0.8')
              .addLabel('hills')
              // The rocket rises out from behind the front hill.
              .fromTo(q('.flame'), { scale: 0, transformOrigin: '50% 0%' }, { scale: 1, duration: 0.4, ease: 'power2.out' }, 'hills')
-             .fromTo(q('.puff'),
-                 { scale: 0.2, xPercent: 0 },
-                 { scale: 2.2, xPercent: i => this.puffs[i] * 150, duration: 1.4, ease: 'power2.out', stagger: 0.04 }, 'hills')
-             .fromTo(q('.puff'), { autoAlpha: 0 }, { autoAlpha: 0.9, duration: 0.15, stagger: 0.04 }, 'hills')
-             .to(q('.puff'), { autoAlpha: 0, duration: 1.1, ease: 'power1.in', stagger: 0.04 }, 'hills+=0.3')
+             .to(q('.cap'), { y: 13, duration: 0.12, ease: 'power2.out' }, 'hills')
+             .to(q('#dare'), { opacity: 0, duration: 0.2 }, 'hills')
+             .fromTo(q('#cue'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.35 }, 'hills+=1')
              .to(q('#rocket-rig'), { y: () => -screen() * 0.32, duration: 1.4, ease: 'power2.out' }, 'hills+=0.15')
              .addLabel('rocket');
 
@@ -123,11 +130,17 @@ export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
             }
         });
         launch.to(q('#title'), { autoAlpha: 0, duration: 2 }, 0)
-              .to(q('#rocket'), { y: () => -screen() * 0.25, duration: 6, ease: 'power1.inOut' }, 0)
+              .to(q('#red-button, #cue'), { autoAlpha: 0, duration: 1.2 }, 0.3)
+              // Away it goes: small and nearly out of frame by the time the
+              // hills are gone, which leaves the middle to the quote.
+              .to(q('#rocket'), { y: () => -screen() * 0.2, duration: 3, ease: 'power1.inOut' }, 0)
+              .to(q('#rocket'), { y: () => -screen() * 0.53, scale: 0.3, duration: 3.4, ease: 'power1.inOut' }, 3)
               // Out of the atmosphere, the moon drifts into view and the rocket
               // banks toward it as it climbs out of frame.
               .fromTo(q('#moon-rig'), { autoAlpha: 0, y: () => -screen() * 0.35 }, { autoAlpha: 1, y: 0, duration: 3, ease: 'power1.out' }, 5)
-              .to(q('#rocket'), { y: () => -screen() * 1.1, x: () => -window.innerWidth * 0.14, rotation: -12, duration: 3, ease: 'power2.in' }, 7)
+              .to(q('#rocket'), { y: () => -screen() * 0.85, x: () => -window.innerWidth * 0.1, rotation: -18, duration: 2.4, ease: 'power2.in' }, 6.6)
+              // The trail clears before the quote comes up in its place.
+              .to(q('app-smoke'), { autoAlpha: 0, duration: 0.8 }, 5.8)
               .fromTo(hostQ('#quote-beat'), { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 1.2, ease: 'power3.out' }, 6.6)
               // The camera climbs with the rocket, so the ground drops away and
               // shrinks toward the bottom of the frame, easing apart to the sides.
@@ -145,6 +158,44 @@ export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
               .to(q('#haze'), { autoAlpha: 0, duration: 3.5 }, 1.5)
               .fromTo(q('#stars'), { autoAlpha: 0, y: () => -screen() * 0.4 }, { autoAlpha: 1, y: 0, duration: 3, ease: 'power1.out' }, 4.5)
               .to(q('#stars'), { y: () => screen() * 0.3, duration: 2.5 }, 7.5);
+
+        // ---- Smoke ----
+        const smoke = this.smoke;
+        const nozzle = q('#rocket .flame')[0] as unknown as SVGGElement;
+        let owed = 0;
+        let blast = 0;
+        let climbed = window.scrollY;
+        const exhaust = (_: number, ms: number) => {
+            const seconds = Math.min(ms, 50) / 1000;
+            const climb = window.scrollY - climbed;
+            climbed = window.scrollY;
+            blast = Math.max(0, blast - seconds);
+            // Lit once the rocket is on its way up from behind the hill.
+            if (scene < SCENES.length - 1 || intro.time() < intro.labels['hills'] + 0.1) return;
+            const at = nozzle.getBoundingClientRect();
+            const box = this.stage.nativeElement.getBoundingClientRect();
+            if (at.bottom < -20 || box.bottom < 0) return;
+            // Smoke left behind falls away as the view climbs.
+            smoke.shift(0, climb * 0.5);
+            const flying = window.scrollY > 4;
+            const wide = at.width;
+            // Enough for the time passed, and to close the gap it has climbed.
+            owed += seconds * (blast > 0 ? 80 : flying ? 45 : 16) + (flying ? Math.min(12, Math.max(0, climb) * 0.5 / (wide * 0.45)) : 0);
+            for (; owed >= 1; owed--) {
+                const side = Math.random() * 2 - 1;
+                smoke.blow({
+                    x: at.left + wide / 2 - box.left + side * wide * 0.25,
+                    y: at.top - box.top + at.height * (flying ? 0.95 : 0.6) + (flying ? Math.random() * Math.max(0, climb) * 0.5 : 0),
+                    // On the ground it is thrown out sideways; in the air, straight down.
+                    vx: flying ? side * wide * 1.1 : side * wide * (blast > 0 ? 19 : 7),
+                    vy: flying ? wide * (4.5 + Math.random() * 2) : -Math.random() * wide * (blast > 0 ? 3 : 1.6),
+                    size: wide * (flying ? 0.8 + Math.random() * 0.55 : 1.1 + Math.random() * 1.1),
+                    life: flying ? 0.8 + Math.random() * 0.5 : 1.5 + Math.random() * 1.1,
+                    heat: flying ? 1 : 0.5
+                });
+            }
+        };
+        gsap.ticker.add(exhaust);
 
         // ---- Gesture stepping ----
         let scene = 0;
@@ -166,6 +217,8 @@ export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
             playing = true;
             restedAt = Infinity;
             scene = next;
+            if (next > 0) void smoke.warm();
+            if (next === SCENES.length - 1) blast = 1.7;
             intro.tweenTo(SCENES[next], {
                 onComplete: () => {
                     playing = false;
@@ -213,6 +266,15 @@ export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
             }
         };
 
+        this.ignite = () => {
+            if (playing) return;
+            if (locked) return goTo(SCENES.length - 1);
+            // Already standing ready: rev the engine and point down the page again.
+            blast = 0.6;
+            gsap.fromTo(q('#rocket'), { x: -3 }, { x: 3, duration: 0.05, repeat: 9, yoyo: true, ease: 'none', onComplete: () => { gsap.set(q('#rocket'), { x: 0 }); } });
+            gsap.fromTo(q('#cue svg'), { y: 0 }, { y: 10, duration: 0.18, repeat: 3, yoyo: true, ease: 'power2.out' });
+        };
+
         const observer = Observer.create({
             target: window,
             type: 'wheel,touch',
@@ -228,6 +290,8 @@ export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
             if (e.defaultPrevented) return;
             if (e.key === 'End' && locked) return release();
             if (e.key === 'Home' && !locked) return rewind();
+            // Space presses the button that has the focus.
+            if (e.key === ' ' && (e.target as Element).closest?.('button, a')) return;
             const forward = ['ArrowDown', 'PageDown', ' '].includes(e.key);
             const back = ['ArrowUp', 'PageUp'].includes(e.key);
             if (!forward && !back) return;
@@ -260,6 +324,8 @@ export class PersonalInfoComponent implements AfterViewInit, OnDestroy {
 
         return () => {
             observer.kill();
+            gsap.ticker.remove(exhaust);
+            this.ignite = undefined;
             window.removeEventListener('keydown', onKey);
             window.removeEventListener('scroll', onScroll);
             lock(false);

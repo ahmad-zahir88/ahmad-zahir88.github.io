@@ -15,11 +15,11 @@ gsap.registerPlugin(ScrollTrigger);
 export class CurriculumVitaeComponent {
     protected readonly areas = AREAS;
 
-    // The bright ones are where each degree starts and where both end.
+    // The bright ones are where each degree starts and where they end.
     protected readonly stars = [
-        { x: 110, y: 170, size: 2.6 }, { x: 330, y: 118, size: 1.1 }, { x: 560, y: 212, size: 1.3 }, { x: 800, y: 140, size: 1 },
-        { x: 500, y: 360, size: 2.6 }, { x: 710, y: 292, size: 1.2 }, { x: 900, y: 338, size: 1 },
-        { x: 1080, y: 214, size: 3.4 }
+        { x: 110, y: 170, size: 2.6 }, { x: 330, y: 118, size: 1.1 }, { x: 560, y: 212, size: 1.3 }, { x: 740, y: 140, size: 1 },
+        { x: 434, y: 360, size: 2.6 }, { x: 610, y: 292, size: 1.2 }, { x: 780, y: 338, size: 1 },
+        { x: 920, y: 214, size: 2.6 }, { x: 1080, y: 150, size: 3.2 }
     ];
 
     private readonly chart = viewChild.required<ElementRef<HTMLElement>>('chart');

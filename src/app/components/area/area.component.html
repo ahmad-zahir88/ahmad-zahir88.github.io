@@ -1,20 +1,26 @@
 <div class="globe" data-flight="orbit" [attr.data-orbit]="area().orbit">
     <app-planet [look]="area().look" (tapped)="land()" />
     <h2>
-        <button type="button" class="title" [attr.data-glow]="area().name" (click)="land()">{{ area().name }}<span class="unseen">, land on this planet</span></button>
+        <button type="button" class="title" (click)="land()">
+            {{ area().name }}<span class="unseen">, land on this planet</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 V 15 M6.500 10 L 12 15.500 L 17.500 10 M4 20.500 H 20" /></svg>
+        </button>
     </h2>
 </div>
+
+@if (hint()) {
+    <p class="note" aria-hidden="true">
+        Go on, land on it
+        <svg viewBox="0 0 90 50" aria-hidden="true"><path d="M86 8 C 64 44 34 46 6 26 M10 42 L 5 25 L 22 20" /></svg>
+    </p>
+}
 
 <dialog #ground [class]="side()" [attr.aria-labelledby]="area().id + '-ground'"
         (cancel)="$event.preventDefault(); launch()" (close)="closed()" (keydown)="onKey($event)">
     <div class="space"></div>
     <div class="horizon"></div>
+    <app-smoke />
     <div class="lander" aria-hidden="true">
-        <div class="dust">
-            @for (puff of dust; track $index) {
-                <span></span>
-            }
-        </div>
         <app-rocket />
     </div>
 
@@ -29,22 +35,37 @@
              [inert]="current() !== $index">
             @switch (face.kind) {
                 @case ('roles') {
-                    @for (role of face.roles; track role.title) {
-                        <h3 class="spot">{{ role.title }}</h3>
-                        <p class="spot">@if (role.org) {{{ role.org }}<br>}<span class="when">{{ role.when }}</span></p>
-                        @if (role.points) {
-                            <ul>
-                                @for (point of role.points; track point) {
-                                    <li class="spot">{{ point }}</li>
-                                }
-                            </ul>
+                    <div class="log" [class.many]="face.roles.length > 1">
+                        @for (role of face.roles; track role.title) {
+                            <div class="spot role">
+                                <p class="when">{{ role.when }}</p>
+                                <div>
+                                    <h3>{{ role.title }}</h3>
+                                    @if (role.org) {
+                                        <p>{{ role.org }}</p>
+                                    }
+                                </div>
+                            </div>
+                            @if (role.points) {
+                                <ul class="points">
+                                    @for (point of role.points; track point.text) {
+                                        <li class="spot">
+                                            <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="pointIcons[point.icon]" /></svg>
+                                            {{ point.text }}
+                                        </li>
+                                    }
+                                </ul>
+                            }
                         }
-                    }
+                    </div>
                 }
                 @case ('stack') {
                     <ul class="stack">
                         @for (tool of face.tools; track tool) {
-                            <li class="spot">{{ tool }}</li>
+                            <li class="spot">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="toolIcons[tool]" /></svg>
+                                {{ tool }}
+                            </li>
                         }
                     </ul>
                 }
@@ -81,21 +102,6 @@
                         }
                     </ul>
                 }
-                @case ('reel') {
-                    <div class="spot screen">
-                        @if (face.video; as video) {
-                            <video controls preload="none" playsinline [src]="video.src" [poster]="video.poster ?? ''"></video>
-                        } @else {
-                            <svg viewBox="0 0 160 90" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
-                                <path stroke="#f6c56b" stroke-width="1.4" d="M10 22 V 12 H 22 M138 12 H 150 V 22 M150 68 V 78 H 138 M22 78 H 10 V 68" />
-                                <path fill="#f4efe6" stroke="#f4efe6" stroke-width="4" d="M73 31 L 93 42 L 73 53 Z" />
-                            </svg>
-                            <p>Video coming soon</p>
-                        }
-                    </div>
-                    <h3 class="spot">{{ face.role.title }}</h3>
-                    <p class="spot">{{ face.role.org }}<br><span class="when">{{ face.role.when }}</span></p>
-                }
             }
         </div>
     }
@@ -111,5 +117,12 @@
         }
     </div>
 
-    <button type="button" class="launch" data-glow="Launch rocket" (click)="launch()">Launch rocket</button>
+    <button type="button" class="back" aria-label="Back to space" title="Back to space" (click)="launch()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.500 4.500 L 4.500 9.500 L 9.500 14.500 M5 9.500 H 14 A 5 5 0 0 1 14 19.500 H 9" /></svg>
+    </button>
+
+    <p class="note onward">
+        {{ current() === area().faces.length - 1 ? 'Scroll on to fly off' : 'Scroll to turn the planet' }}
+        <svg viewBox="0 0 40 46" aria-hidden="true"><path d="M20 3 C 26 14 14 24 20 40 M10 30 L 20 41 L 31 31" /></svg>
+    </p>
 </dialog>

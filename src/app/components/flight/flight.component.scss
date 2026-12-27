@@ -21,7 +21,7 @@
 }
 
 :host(.lent){
-    .craft, .wake{
+    .craft, app-smoke{
         opacity: 0;
     }
 }
@@ -57,18 +57,13 @@ app-rocket{
     opacity: 0;
 }
 
-.puff{
-    position: absolute;
+// As big as the screen and always on it; the smoke is moved instead.
+app-smoke{
+    position: sticky;
     top: 0;
-    left: 0;
-    width: 0.8rem;
-    aspect-ratio: 1;
-    margin: -0.4rem 0 0 -0.4rem;
-    border-radius: 50%;
-    background: #f4efe6;
-    pointer-events: none;
-    visibility: hidden;
-    will-change: transform;
+    z-index: 3;
+    height: 100svh;
+    margin-bottom: -100svh;
 }
 
 @media (max-width: 800px){

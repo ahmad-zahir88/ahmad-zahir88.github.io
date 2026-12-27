@@ -21,3 +21,21 @@ body {
 html {
     scrollbar-gutter: stable;
 }
+
+// A word in the margin, scribbled by hand with an arrow to what it is about.
+.note {
+    margin: 0;
+    font-family: 'Patrick Hand SC', 'Comic Neue', cursive;
+    font-size: clamp(1.3rem, 1.9vw, 1.85rem);
+    line-height: 1.05;
+    letter-spacing: 0.01em;
+}
+
+.note svg {
+    overflow: visible;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}

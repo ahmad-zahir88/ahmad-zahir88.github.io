@@ -237,29 +237,79 @@
     height: 100%;
 }
 
-.smoke{
+app-smoke{
     position: absolute;
-    left: 50%;
-    bottom: -0.5rem;
-    width: 100%;
-    translate: -50% 0;
+    inset: 0;
 }
 
-.puff{
+// Stands on the crest of the back hill, and leaves with it.
+#red-button{
     position: absolute;
-    left: 0;
-    bottom: 0;
-    width: 100%;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: radial-gradient(circle at 40% 40%, #fffaf0, #e9e2d3 70%);
-    opacity: 0;
+    left: calc(50% - 1vw);
+    bottom: calc(100% - 0.35rem);
+    width: clamp(3.75rem, 5.6vw, 6rem);
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    pointer-events: auto;
+
+    svg{
+        display: block;
+        width: 100%;
+        overflow: visible;
+    }
+
+    .cap{
+        transition: translate 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    &:hover .cap{
+        translate: 0 3px;
+    }
+
+    &:active .cap{
+        translate: 0 12px;
+    }
+
+    &:focus-visible{
+        outline: 3px solid var(--ink);
+        outline-offset: 6px;
+        border-radius: 0.5rem;
+    }
+}
+
+#dare, #cue{
+    position: absolute;
+    left: calc(50% - 6vw);
+    top: 9svh;
+    width: 9.5em;
+    color: var(--ink);
+
+    svg{
+        position: absolute;
+    }
+}
+
+#dare svg{
+    right: 100%;
+    bottom: 40%;
+    width: 2.6em;
+    translate: 1.1em -0.4em;
+}
+
+#cue svg{
+    left: 5.2em;
+    top: 1.25em;
+    width: 1.9em;
 }
 
 #title-rig{
     position: absolute;
     z-index: 1;
     inset: 0;
+    // Its box lies over the red button; only the words take the pointer.
+    pointer-events: none;
     display: grid;
     place-content: center;
     padding: 0 6vw;
@@ -270,6 +320,10 @@
     display: grid;
     justify-items: center;
     gap: 1.25rem;
+
+    h1, .role{
+        pointer-events: auto;
+    }
 
     h1{
         margin: 0;
@@ -285,8 +339,17 @@
 .role{
     margin: 0;
     color: var(--ink-soft);
-    font-size: clamp(1.3rem, 1.8vw, 1.5rem);
-    font-weight: 500;
+    font-size: clamp(1.3rem, 2.2vw, 1.9rem);
+    font-weight: 600;
+    text-wrap: balance;
+}
+
+.tagline{
+    margin: -0.35rem 0 0;
+    max-width: 40ch;
+    color: var(--ink);
+    font-size: clamp(1.15rem, 1.9vw, 1.65rem);
+    line-height: 1.4;
     text-wrap: balance;
 }
 
@@ -374,7 +437,8 @@
         translate: -50% -32svh;
     }
 
-    .scroll-hint{
+    // Nothing to launch, and nowhere to be told to scroll.
+    .scroll-hint, .tagline, #red-button, .note{
         display: none;
     }
 
@@ -420,8 +484,7 @@
         height: 100svh;
         margin-top: -100svh;
         box-sizing: border-box;
-        place-content: end center;
-        padding-bottom: 16svh;
+        padding-block: 0;
         background: none;
         pointer-events: none;
         visibility: hidden;
@@ -445,6 +508,39 @@
 
     #rocket-rig{
         bottom: -4svh;
+    }
+
+    // Above the crest here, where the hill leaves room.
+    #red-button{
+        left: calc(50% - 10vw);
+    }
+
+    #dare{
+        left: calc(50% - 38vw);
+        top: -9svh;
+        width: 5.2em;
+
+        svg{
+            right: auto;
+            bottom: auto;
+            left: 92%;
+            top: 0.2em;
+            width: 1.5em;
+            translate: none;
+            rotate: 75deg;
+        }
+    }
+
+    #cue{
+        left: calc(50% - 26vw);
+        top: -11.5svh;
+        width: 6.8em;
+
+        svg{
+            left: 0.2em;
+            top: 2.3em;
+            width: 1.2em;
+        }
     }
 }
 

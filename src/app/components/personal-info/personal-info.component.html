@@ -2,7 +2,8 @@
     <header id="title-rig">
         <div id="title">
             <h1>Ahmad Zahir Rabbani</h1>
-            <p class="role">Software engineer · information security lead</p>
+            <p class="role">Information Security Lead &amp; Software Engineer</p>
+            <p class="tagline">I build web platforms, then try to break in before anyone else does.</p>
         </div>
     </header>
 
@@ -42,17 +43,35 @@
             </div>
         }
 
-        <div id="back-hill-rig" class="hill-rig" aria-hidden="true">
-            <div id="back-hill-slide" class="hill-slide"><div id="back-hill" class="hill"></div></div>
+        <div id="back-hill-rig" class="hill-rig">
+            <div id="back-hill-slide" class="hill-slide">
+                <div id="back-hill" class="hill" aria-hidden="true"></div>
+                <button type="button" id="red-button" aria-labelledby="dare" (click)="press()">
+                    <svg viewBox="0 0 120 84" aria-hidden="true">
+                        <path fill="#3b3f4c" d="M8 58 Q 8 50 18 50 H 102 Q 112 50 112 58 V 84 H 8 Z" />
+                        <path fill="#5a6070" d="M8 58 Q 8 50 18 50 H 102 Q 112 50 112 58 V 62 H 8 Z" />
+                        <g class="cap">
+                            <path fill="#a82a22" d="M22 34 V 52 Q 22 60 60 60 Q 98 60 98 52 V 34 Z" />
+                            <path fill="#e2483d" d="M22 36 C 22 14 38 6 60 6 C 82 6 98 14 98 36 C 98 46 22 46 22 36 Z" />
+                            <path fill="none" stroke="#ffb3a6" stroke-width="5" stroke-linecap="round" d="M74 15 Q 86 19 89 29" />
+                        </g>
+                    </svg>
+                </button>
+                <p id="dare" class="note">
+                    What does this do?
+                    <svg viewBox="0 0 60 70" aria-hidden="true"><path d="M8 66 C 2 38 14 16 46 12 M33 4 L 47 12 L 37 25" /></svg>
+                </p>
+                <p id="cue" class="note">
+                    Now scroll down to launch it!
+                    <svg viewBox="0 0 60 70" aria-hidden="true"><path d="M14 4 C 44 10 48 34 30 62 M18 50 L 29 64 L 43 53" /></svg>
+                </p>
+            </div>
         </div>
+
+        <app-smoke />
 
         <div id="rocket-rig" aria-hidden="true">
             <div id="rocket">
-                <div class="smoke">
-                    @for (puff of puffs; track $index) {
-                        <span class="puff"></span>
-                    }
-                </div>
                 <app-rocket />
             </div>
         </div>
@@ -62,7 +81,7 @@
                 <div id="front-hill" class="hill" aria-hidden="true"></div>
                 <section id="about" aria-labelledby="about-heading">
                     <h2 id="about-heading">About me</h2>
-                    <p class="lead">Software engineer and information security lead with 4+ years building and securing web platforms.</p>
+                    <p class="lead">Software engineer with 4+ years building web platforms in Laravel and Angular. Since October 2025 I also lead information security.</p>
                     <p class="credential">AWS Certified Security – Specialty.</p>
                 </section>
             </div>

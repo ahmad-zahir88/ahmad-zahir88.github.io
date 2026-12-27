@@ -5,8 +5,10 @@ export interface Role {
     title: string;
     org: string;
     when: string;
-    points?: string[];
+    points?: { icon: PointIcon; text: string }[];
 }
+
+export type PointIcon = 'certificate' | 'search' | 'shield';
 
 export interface Certificate {
     name: string;
@@ -19,9 +21,7 @@ export type Face =
     | { name: string; kind: 'roles'; roles: Role[] }
     | { name: string; kind: 'projects'; projects: { name: string; about: string }[] }
     | { name: string; kind: 'stack'; tools: string[] }
-    | { name: string; kind: 'patches'; certificates: Certificate[] }
-    // Without a `video` the screen waits empty. Files go in src/assets.
-    | { name: string; kind: 'reel'; role: Role; video?: { src: string; poster?: string } };
+    | { name: string; kind: 'patches'; certificates: Certificate[] };
 
 // A planet is an area of life. Add one here and it joins the route.
 export interface Area {
@@ -45,8 +45,9 @@ export const AREAS: Area[] = [
                 roles: [{
                     title: 'Information Security Lead', org: FIRM, when: 'Oct 2025 – Present',
                     points: [
-                        'Led ISO 27001 implementation to certification (Apr 2026)',
-                        'Secure code review, penetration testing, AWS hardening'
+                        { icon: 'certificate', text: 'Helped take the company to ISO 27001 certification (Apr 2026)' },
+                        { icon: 'search', text: 'Vulnerability assessments, penetration testing and secure code review' },
+                        { icon: 'shield', text: 'Linux and AWS hardening, with alert monitoring and triage' }
                     ]
                 }]
             },
@@ -75,7 +76,7 @@ export const AREAS: Area[] = [
             {
                 name: 'Tools',
                 kind: 'stack',
-                tools: ['Burp Suite', 'Nmap', 'Metasploit', 'Prowler', 'Semgrep', 'Psalm']
+                tools: ['Burp Suite', 'Nmap', 'Metasploit', 'Wazuh', 'Prowler', 'Semgrep']
             }
         ],
         look: {
@@ -90,13 +91,8 @@ export const AREAS: Area[] = [
     },
     {
         id: 'software',
-        name: 'Software',
+        name: 'Software Engineering',
         faces: [
-            {
-                name: 'Stack',
-                kind: 'stack',
-                tools: ['Angular', 'Angular Material', 'PHP', 'Laravel', 'Python']
-            },
             {
                 name: 'Experience',
                 kind: 'roles',
@@ -113,6 +109,11 @@ export const AREAS: Area[] = [
                     name: 'This Website',
                     about: 'Animated portfolio built with Angular, TypeScript and SCSS, deployed to GitHub Pages with GitHub Actions.'
                 }]
+            },
+            {
+                name: 'Stack',
+                kind: 'stack',
+                tools: ['Angular', 'Angular Material', 'PHP', 'Laravel', 'Python']
             }
         ],
         look: {
@@ -127,18 +128,21 @@ export const AREAS: Area[] = [
         orbit: '235,490,14,1'
     },
     {
-        id: 'videography',
-        name: 'Videography',
+        id: 'ai',
+        name: 'AI & ML',
         faces: [
             {
-                name: 'Renata Films',
-                kind: 'reel',
-                role: { title: 'Director of Photography', org: 'Renata Films', when: 'Jun 2019' }
+                name: 'Background',
+                kind: 'roles',
+                roles: [
+                    { title: 'Machine Learning Specialisation', org: 'Australian National University', when: '2020 – 2023' },
+                    { title: 'Future AWS Agent Engineer', org: 'Scholarship Grantee', when: '2026' }
+                ]
             },
             {
-                name: 'Salam UI',
-                kind: 'reel',
-                role: { title: 'Vice Head of Video Production Team', org: 'Salam UI', when: 'Jan 2020 – Dec 2020' }
+                name: 'Stack',
+                kind: 'stack',
+                tools: ['Python', 'AWS Bedrock', 'PyTorch', 'NumPy', 'Pandas']
             }
         ],
         look: {
@@ -147,7 +151,7 @@ export const AREAS: Area[] = [
             air: '#ff9a76',
             roll: -12,
             seconds: 56,
-            ring: { style: 'film', color: '#f6c56b' }
+            ring: { style: 'beads', color: '#f6c56b' }
         },
         orbit: '40,465,-12,1'
     }
