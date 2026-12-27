@@ -98,7 +98,7 @@ export const AREAS: Area[] = [
                 kind: 'roles',
                 roles: [
                     { title: 'Software Engineer', org: FIRM, when: 'Jun 2022 – Present' },
-                    { title: 'Participant & FWD (Host: BMCA)', org: 'ANU TechLauncher', when: 'Feb 2021 – Nov 2021' },
+                    { title: 'Frontend Web Dev @ BMCA', org: 'ANU TechLauncher', when: 'Feb 2021 – Nov 2021' },
                     { title: 'Freelance Web Developer', org: '', when: '2019 – 2020' }
                 ]
             },
