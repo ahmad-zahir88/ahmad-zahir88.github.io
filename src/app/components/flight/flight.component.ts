@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, NgZone, afterNextRender, inject, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, NgZone, afterNextRender, inject, signal, viewChild } from '@angular/core';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { TILT, VIEW } from '../planet/planet-frame';
@@ -65,11 +65,12 @@ const smooth = (from: number, to: number, value: number) => {
 })
 export class FlightComponent {
     protected readonly wake = Array.from({ length: 24 });
-    protected readonly drops = Array.from({ length: 10 });
+
+    // True once the rocket is in the water at the end of the page.
+    readonly landed = signal(false);
 
     private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     private readonly craftRef = viewChild.required<ElementRef<HTMLElement>>('craft');
-    private readonly splashRef = viewChild.required<ElementRef<HTMLElement>>('splash');
     private puffs: HTMLElement[] = [];
     private last = { x: 0, y: 0, angle: 0, scale: 1 };
 
@@ -108,6 +109,12 @@ export class FlightComponent {
         this.host.classList.remove('lent');
     }
 
+    // Rocks the rocket with the water it has come down in.
+    ride(rise: number, tilt: number): void {
+        const float = this.craftRef().nativeElement.querySelector<HTMLElement>('.float')!;
+        float.style.transform = rise || tilt ? `translateY(${rise}px) rotate(${tilt}rad)` : '';
+    }
+
     private fly(): () => void {
         let route = this.plot();
         const place = { t: 0 };
@@ -115,7 +122,6 @@ export class FlightComponent {
         const flame = this.craftRef().nativeElement.querySelector('.flame');
         const burn = gsap.quickTo(flame, 'scaleY', { duration: 0.35, ease: 'power2.out' });
         const idle = gsap.delayedCall(0.2, () => burn(0.45)).pause();
-        const splash = this.splash();
         let last = 0;
         let onward = true;
 
@@ -134,11 +140,8 @@ export class FlightComponent {
                     gsap.to(attitude, { turn: onward ? 0 : 180, wake: onward ? 1 : -1, duration: 0.55, ease: 'power2.out', overwrite: true, onUpdate: draw });
                 }
             }
-            const landed = place.t > 0.992;
-            if (landed !== this.host.classList.contains('landed')) {
-                this.host.classList.toggle('landed', landed);
-                if (landed) splash.restart();
-            }
+            this.landed.set(place.t > 0.992);
+            if (!this.landed()) this.ride(0, 0);
             draw();
         };
 
@@ -157,7 +160,7 @@ export class FlightComponent {
         ScrollTrigger.addEventListener('refresh', replot);
         return () => {
             ScrollTrigger.removeEventListener('refresh', replot);
-            this.host.classList.remove('landed');
+            this.landed.set(false);
         };
     }
 
@@ -203,8 +206,6 @@ export class FlightComponent {
         // Knots must move down the page; drop any the layout has squeezed together.
         route.knots = route.knots.filter((knot, i, all) => i === 0 || knot.s > all[i - 1].s + 1);
 
-        const rest = route.knots[route.knots.length - 1];
-        gsap.set(this.splashRef().nativeElement, { left: rest.x, top: rest.y + this.craftRef().nativeElement.offsetHeight * 0.3 });
         return route;
     }
 
@@ -314,21 +315,5 @@ export class FlightComponent {
         const y = rate('y') * gap;
         const trim = Math.min(1, reach / (Math.hypot(x, y) || 1));
         return { x: x * trim, y: y * trim };
-    }
-
-    private splash(): gsap.core.Timeline {
-        const root = this.splashRef().nativeElement;
-        const drops = root.querySelectorAll('.drop');
-        const fan = (i: number) => (i / (drops.length - 1) - 0.5) * 2;
-        return gsap.timeline({ paused: true })
-            .fromTo(drops,
-                { x: 0, scale: 1, opacity: 1 },
-                { x: (i: number) => fan(i) * 110, scale: 0.35, duration: 0.95, ease: 'none' }, 0)
-            .fromTo(drops, { y: 0 }, { y: (i: number) => -110 + Math.abs(fan(i)) * 60 - (i % 3) * 18, duration: 0.42, ease: 'power2.out' }, 0)
-            .to(drops, { y: 14, duration: 0.53, ease: 'power2.in' }, 0.42)
-            .to(drops, { opacity: 0, duration: 0.15 }, 0.85)
-            .fromTo(root.querySelectorAll('.ripple'),
-                { scale: 0.3, opacity: 0.9 },
-                { scale: 1.7, opacity: 0, duration: 1.5, ease: 'power2.out', stagger: 0.22 }, 0.05);
     }
 }

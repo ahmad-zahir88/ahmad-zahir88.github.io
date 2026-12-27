@@ -1,24 +1,8 @@
-// A tile of ripples along the top edge of a stretch of water.
-@mixin water($hex, $seconds){
-    background-color: #{'#' + $hex};
-
-    &::before{
-        content: '';
-        position: absolute;
-        left: -240px;
-        right: 0;
-        bottom: calc(100% - 1px);
-        height: 16px;
-        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='16'%3E%3Cpath fill='%23#{$hex}' d='M0 16V8Q30 -3 60 8T120 8T180 8T240 8V16Z'/%3E%3C/svg%3E") repeat-x;
-        animation: swell $seconds linear infinite;
-    }
-}
-
 :host{
     display: block;
     position: relative;
     color: #fff;
-    background: linear-gradient(#1d1b33, #33284f 15%, #6a3f74 30%, #b5566f 44%, #e67c5c 56%, #f9ae5e 67%, #ffdb8a 77%);
+    background: linear-gradient(#1d1b33, #34205c 12%, #672a88 26%, #ae3596 40%, #e8478f 54%, #ff6c86 66%, #ff9c84 74%, #ffcb98 81%);
 }
 
 .descent{
@@ -41,7 +25,7 @@
 
 .cloud{
     position: absolute;
-    filter: drop-shadow(0 0.8vw 1vw rgb(80 30 60 / 0.2));
+    filter: drop-shadow(0 0.8vw 1vw rgb(80 20 80 / 0.2));
 }
 
 .mark{
@@ -51,275 +35,177 @@
 }
 
 #mark-entry{ left: 82%; top: 12%; }
-#mark-chute{ left: 62%; top: 62%; }
-#mark-land{ left: 64%; top: 56.5%; }
+#mark-chute{ left: 64%; top: 62%; }
+#mark-land{ left: 66%; top: 59%; }
 
-.home{
+// The horizon is halfway down. See LANES for where the water in front lies.
+.bay{
     position: relative;
     height: 100svh;
-    min-height: 38rem;
+    min-height: 34rem;
+    touch-action: pan-y;
+    user-select: none;
 }
 
-#sun{
-    position: absolute;
-    left: 58vw;
-    top: 19%;
-    width: 30svh;
-    aspect-ratio: 1;
-    translate: -50% 0;
-    border-radius: 50%;
-    background: radial-gradient(circle at 42% 34%, #fff6d8, #ffc95e 70%);
-    box-shadow: 0 1rem 7rem 2rem rgb(255 236 170 / 0.6);
-}
-
-// Only the crests show; clipped so the rest does not lengthen the page.
-.land{
+.scenery{
     position: absolute;
     inset: 0;
     overflow: clip;
 }
 
-// The launch hills again, with the light now low between them.
-.hill{
-    --size: 150vw;
+#sun{
     position: absolute;
-    left: calc(var(--peak) - var(--size) / 2);
-    top: var(--crest);
-    width: var(--size);
+    left: 58%;
+    bottom: 44%;
+    width: 34svh;
     aspect-ratio: 1;
+    translate: -50% 0;
     border-radius: 50%;
+    background: linear-gradient(#fff3c9, #ffc07a 45%, #ff6f8b 88%);
+    box-shadow: 0 1rem 8rem 2rem rgb(255 190 160 / 0.55);
 }
 
-#back-hill{
-    --size: 130vw;
-    --peak: 90vw;
-    --crest: 27%;
-    background:
-        radial-gradient(ellipse 24% 12% at 26% 6%, rgb(255 214 130 / 0.45), transparent 72%),
-        linear-gradient(to bottom, transparent, rgb(30 60 60 / 0.55) 20%),
-        #4fa079;
-    box-shadow: inset 0 0.4vw 0.5vw -0.15vw rgb(255 238 180 / 0.8);
-}
-
-#front-hill{
-    --peak: 9vw;
-    --crest: 33%;
-    background:
-        radial-gradient(ellipse 14% 9% at 78% 7%, rgb(255 200 110 / 0.3), transparent 72%),
-        linear-gradient(to bottom, transparent, rgb(8 32 38 / 0.6) 18%),
-        #14694a;
-    box-shadow:
-        inset 0 0.4vw 0.5vw -0.15vw rgb(255 226 150 / 0.7),
-        0.8vw 0.4vw 2.2vw rgb(20 40 40 / 0.35);
-}
-
-// The rocket floats at 3, between the middle water and the far.
-.water{
+.city{
     position: absolute;
     left: 0;
-    right: 0;
-    bottom: 0;
+    bottom: 50%;
+    width: 100%;
+    height: 36svh;
 }
 
-#far-water{
-    top: 53%;
-    z-index: 1;
-    border-top: 0.7rem solid #fff3d6;
-    background: linear-gradient(#e9c79a, #7fc4c4 22%);
-}
-
-#mid-water{
-    z-index: 4;
-    top: 61%;
-    @include water('43aebd', 14s);
-}
-
-#near-water{
-    z-index: 6;
-    top: 70%;
-    @include water('1a7283', 9s);
-}
-
-#ladder{
+.grove{
     position: absolute;
-    z-index: 2;
-    left: 5vw;
-    top: 47%;
-    height: 17%;
-}
+    bottom: 49.6%;
+    height: 40svh;
+    fill: #250d40;
+    overflow: visible;
 
-#duckie{
-    position: absolute;
-    z-index: 5;
-    right: 8vw;
-    top: 57%;
-    width: clamp(6.5rem, 13vw, 11.25rem);
-    transform-origin: 50% 80%;
-    animation: bob 3.8s ease-in-out infinite alternate;
-}
+    &.left{
+        left: -3svh;
+    }
 
-.deck{
-    position: absolute;
-    z-index: 7;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 6%;
-    background: linear-gradient(#ffd707, #f2b705);
-}
-
-.board{
-    position: absolute;
-    right: 7vw;
-    bottom: 40%;
-    width: 4.5rem;
-    height: 19svh;
-    border-radius: 0.5rem 0.5rem 0 0;
-    // White edges with a ribbed grip down the middle.
-    background:
-        linear-gradient(90deg, #fff 14%, transparent 14% 86%, #fff 86%),
-        repeating-linear-gradient(#bfe0e6 0 0.35rem, #d8edf0 0.35rem 0.7rem);
-    box-shadow: -0.8rem 0.6rem 1rem rgb(6 40 50 / 0.4);
-
-    // The rails either side of the near end.
-    &::before{
-        content: '';
-        position: absolute;
-        inset: 55% -0.9rem 0;
-        border: solid #f4f7f8;
-        border-width: 0.35rem 0.35rem 0;
-        border-radius: 0.6rem 0.6rem 0 0;
+    &.right{
+        right: -3svh;
     }
 }
 
-.contact{
-    position: absolute;
-    z-index: 8;
-    left: 6vw;
-    right: 20vw;
-    top: 74%;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1.5rem 3rem;
+.tree{
+    transform-origin: 0 0;
+    animation: sway 5.5s ease-in-out calc(var(--i) * -2.1s) infinite alternate;
+}
 
+.far-water{
+    position: absolute;
+    inset: 50% 0 0;
+    background: linear-gradient(#ffb79a, #f0809f 9%, #b06ab8 20%, #4f86b8 32%);
+}
+
+// The rocket floats at 3, between the far water and the near.
+.sea{
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+#far-sea{
+    z-index: 1;
+}
+
+#near-sea{
+    z-index: 4;
+}
+
+// Before the sea is running, or without it, a plain heading and links.
+h2{
+    position: absolute;
+    z-index: 5;
+    left: 7%;
+    top: 56%;
+    margin: 0;
+    font-family: 'Bricolage Grotesque', 'Inter', system-ui, sans-serif;
+    font-size: clamp(2.5rem, 7vw, 6rem);
+    font-weight: 800;
+    line-height: 1;
+}
+
+ul{
+    position: absolute;
+    z-index: 5;
+    left: 7%;
+    top: 76%;
+    display: flex;
+    gap: 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+a{
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 0.4rem;
+    width: 5.5rem;
+    aspect-ratio: 1;
+    border-radius: 20%;
+    background: #fff8f4;
+    color: #35164f;
+    font-weight: 700;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+
+    img{
+        object-fit: contain;
+    }
+
+    &:focus-visible{
+        outline: 3px solid #ffe066;
+        outline-offset: 4px;
+    }
+}
+
+.afloat{
     h2{
-        margin: 0;
-        font-family: 'Bricolage Grotesque', 'Inter', system-ui, sans-serif;
-        font-size: clamp(2.5rem, 5vw, 4.5rem);
-        font-weight: 800;
-        line-height: 1;
-        letter-spacing: -0.02em;
+        clip-path: inset(50%);
+        pointer-events: none;
     }
 
     ul{
-        display: flex;
-        gap: 1.75rem;
-        margin: 0;
-        padding: 0;
-        list-style: none;
+        left: 0;
+        top: 0;
     }
 
     a{
-        display: grid;
-        justify-items: center;
-        gap: 0.6rem;
-        color: inherit;
-        font-weight: 600;
-        text-decoration: none;
+        position: absolute;
+        left: 0;
+        top: 0;
+        background: none;
+        cursor: inherit;
+        touch-action: none;
 
-        &:hover .card, &:focus-visible .card{
-            transform: translateY(-0.35rem);
-        }
-
-        &:focus-visible{
-            outline: 3px solid #ffe066;
-            outline-offset: 6px;
-            border-radius: 0.25rem;
+        > *{
+            opacity: 0;
         }
     }
 }
 
-.word{
-    display: inline-block;
-
-    + .word{
-        margin-left: 0.3em;
-    }
-}
-
-// Afloat, each a moment behind the last.
-.letter{
-    display: inline-block;
-    animation: float 2.6s ease-in-out calc(var(--i) * -0.37s) infinite alternate;
-}
-
-.card{
-    display: grid;
-    place-items: center;
-    width: 4rem;
-    aspect-ratio: 1;
-    background: #fff;
-    box-shadow: -0.2rem 0.4rem 0.7rem rgb(4 36 46 / 0.35);
-    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-
-    li:nth-child(odd) &{
-        transform: rotate(-6deg);
-    }
-
-    li:nth-child(even) &{
-        transform: rotate(6deg);
-    }
-
-    img{
-        width: 2.25rem;
-        height: 2.25rem;
-        object-fit: contain;
-    }
-}
-
-@keyframes swell{
-    to { transform: translateX(240px); }
-}
-
-@keyframes bob{
-    from { transform: translateY(-4%) rotate(-3deg); }
-    to { transform: translateY(5%) rotate(3deg); }
-}
-
-@keyframes float{
-    from { transform: translateY(-0.04em) rotate(-2deg); }
-    to { transform: translateY(0.06em) rotate(2deg); }
+@keyframes sway{
+    from { transform: rotate(-1.1deg); }
+    to { transform: rotate(1.6deg); }
 }
 
 @media (max-width: 800px){
-    #mark-land{ left: 46%; }
+    #mark-land{ left: 84%; }
 
-    #duckie{
-        right: 4vw;
-    }
-
-    .contact{
-        right: 6vw;
-        top: 72%;
-
-        ul{
-            gap: 1rem;
-        }
-    }
-
-    .card{
-        width: 3.25rem;
-    }
-
-    .board{
-        display: none;
+    .grove{
+        height: 25svh;
     }
 }
 
 @media (prefers-reduced-motion: reduce){
-    .water::before, #duckie, .letter{
+    .tree{
         animation: none;
     }
 }

@@ -32,10 +32,6 @@
     height: 100%;
 }
 
-:host(.landed) .float{
-    animation: bob 3.4s ease-in-out infinite alternate;
-}
-
 .chute{
     position: absolute;
     left: 50%;
@@ -75,48 +71,8 @@ app-rocket{
     will-change: transform;
 }
 
-.splash{
-    position: absolute;
-    z-index: 5;
-    width: 0;
-    height: 0;
-    pointer-events: none;
-
-    span{
-        position: absolute;
-        opacity: 0;
-    }
-}
-
-.drop{
-    width: 0.7rem;
-    aspect-ratio: 1;
-    margin: -0.35rem;
-    border-radius: 50%;
-    background: #e8fbff;
-}
-
-.ripple{
-    width: 11rem;
-    height: 2.6rem;
-    margin: -1.3rem -5.5rem;
-    border: 3px solid #e8fbff;
-    border-radius: 50%;
-}
-
-@keyframes bob{
-    from { transform: translateY(-3%) rotate(-3deg); }
-    to { transform: translateY(3%) rotate(4deg); }
-}
-
 @media (max-width: 800px){
     :host{
         --craft: 5.75rem;
-    }
-}
-
-@media (prefers-reduced-motion: reduce){
-    :host(.landed) .float{
-        animation: none;
     }
 }
