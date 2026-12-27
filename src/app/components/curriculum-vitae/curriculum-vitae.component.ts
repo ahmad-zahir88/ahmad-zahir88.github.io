@@ -2,6 +2,7 @@ import { Component, DestroyRef, ElementRef, NgZone, afterNextRender, inject, sig
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { AreaComponent } from '../area/area.component';
+import { RecordComponent } from '../record/record.component';
 import { AREAS } from './areas';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -10,7 +11,7 @@ gsap.registerPlugin(ScrollTrigger);
     selector: 'app-curriculum-vitae',
     templateUrl: './curriculum-vitae.component.html',
     styleUrl: './curriculum-vitae.component.scss',
-    imports: [AreaComponent]
+    imports: [AreaComponent, RecordComponent]
 })
 export class CurriculumVitaeComponent {
     protected readonly areas = AREAS;

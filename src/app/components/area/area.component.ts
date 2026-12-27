@@ -1,4 +1,5 @@
 import { Component, DestroyRef, ElementRef, NgZone, afterNextRender, inject, input, output, signal, viewChild } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { gsap } from 'gsap';
 import { Area, PointIcon } from '../curriculum-vitae/areas';
 import { FlightComponent } from '../flight/flight.component';
@@ -42,7 +43,7 @@ interface Spot {
     selector: 'app-area',
     templateUrl: './area.component.html',
     styleUrl: './area.component.scss',
-    imports: [PatchComponent, PlanetComponent, RocketComponent, SmokeComponent],
+    imports: [NgTemplateOutlet, PatchComponent, PlanetComponent, RocketComponent, SmokeComponent],
     host: { '[class.right]': "side() === 'right'" }
 })
 export class AreaComponent {

@@ -1,0 +1,50 @@
+<h2 id="languages-heading">Languages</h2>
+
+<div class="sleeve">
+    <!-- After the golden records on the Voyager probes, which say hello from Earth. -->
+    <div class="disc" #disc aria-hidden="true">
+        <svg viewBox="-200 -200 400 400">
+            <defs>
+                <radialGradient id="record-gold">
+                    <stop offset="0.3" stop-color="#f0bd4f" />
+                    <stop offset="0.75" stop-color="#e0a336" />
+                    <stop offset="1" stop-color="#b97a22" />
+                </radialGradient>
+                <path id="record-curve" d="M -52 0 A 52 52 0 1 1 52 0 A 52 52 0 1 1 -52 0" />
+            </defs>
+            <circle r="198" fill="url(#record-gold)" />
+            <g fill="none" stroke="#8d5716" stroke-opacity="0.45">
+                @for (r of grooves; track r) {
+                    <circle [attr.r]="r" />
+                }
+            </g>
+            <!-- Where to find the sender: a star, and the way to others from it. -->
+            <g fill="none" stroke="#7a4810" stroke-width="2.2" stroke-linecap="round">
+                @for (ray of rays; track $index) {
+                    <path [attr.d]="'M' + ray.from + ' 0 H' + ray.to" [attr.transform]="'rotate(' + ray.turn + ')'"
+                          [attr.stroke-dasharray]="ray.dash" />
+                }
+            </g>
+            <circle r="72" fill="#fff3d6" />
+            <circle r="66" fill="none" stroke="#b97a22" stroke-width="1.5" />
+            <text class="lettering"><textPath href="#record-curve" startOffset="0">HELLO FROM PLANET EARTH ✦ HELLO ✦</textPath></text>
+            <!-- The rocket, and the hole it turns on. -->
+            <path fill="#e2483d" d="M0 -36 C 13 -24 14 -6 11 12 L 21 27 L 8 23 H -8 L -21 27 L -11 12 C -14 -6 -13 -24 0 -36 Z" />
+            <circle r="5" cy="-2" fill="#1d1b33" />
+        </svg>
+    </div>
+    <div class="sheen" aria-hidden="true"></div>
+</div>
+
+<ul role="list">
+    @for (language of languages; track language.name) {
+        <li>
+            <p class="hello" [lang]="language.code" [dir]="language.code === 'ar' ? 'rtl' : 'ltr'">{{ language.hello }}</p>
+            <h3>{{ language.name }}</h3>
+            <p class="level">{{ language.level }}</p>
+        </li>
+    }
+</ul>
+
+<i class="mark" id="mark-in" data-flight="via" aria-hidden="true"></i>
+<i class="mark" id="mark-out" data-flight="via" aria-hidden="true"></i>

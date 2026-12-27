@@ -67,26 +67,20 @@
                     </ul>
                 }
                 @case ('projects') {
-                    @for (project of face.projects; track project.name) {
-                        <svg class="spot satellite" viewBox="0 0 360 190" aria-hidden="true">
-                            <g transform="rotate(-9 180 95)">
-                                <path d="M118 95 H 242" stroke="#b9aa8d" stroke-width="7" />
-                                <g fill="#1d56ad" stroke="#9fd4ff" stroke-width="3">
-                                    <path d="M8 58 H 118 V 132 H 8 Z M242 58 H 352 V 132 H 242 Z" />
-                                    <path fill="none" stroke-width="1.6" d="M36 58 V 132 M63 58 V 132 M90 58 V 132 M8 95 H 118 M270 58 V 132 M297 58 V 132 M324 58 V 132 M242 95 H 352" />
-                                </g>
-                                <path fill="#f6c56b" d="M146 54 H 214 V 136 H 146 Z" />
-                                <path fill="#c98f35" d="M192 54 H 214 V 136 H 192 Z" />
-                                <path fill="#10243a" d="M157 68 H 184 V 88 H 157 Z" />
-                                <path fill="none" stroke="#9ff3e4" stroke-width="2.6" stroke-linecap="round" d="M162 74 L 167 78 L 162 82 M 171 82 H 178" />
-                                <path fill="#f4efe6" d="M152 54 Q 180 24 208 54 Z" />
-                                <path stroke="#f4efe6" stroke-width="3.4" stroke-linecap="round" d="M180 40 V 16" />
-                                <circle cx="180" cy="13" r="5" fill="#e2483d" />
-                            </g>
-                        </svg>
-                        <h3 class="spot">{{ project.name }}</h3>
-                        <p class="spot">{{ project.about }}</p>
-                    }
+                    <ul class="projects">
+                        @for (project of face.projects; track project.name) {
+                            <li class="spot">
+                                @if (project.url) {
+                                    <a [href]="project.url" target="_blank" rel="noopener" draggable="false" (click)="follow($event)">
+                                        <ng-container [ngTemplateOutlet]="work" [ngTemplateOutletContext]="{ $implicit: project }" />
+                                    </a>
+                                } @else {
+                                    <ng-container [ngTemplateOutlet]="work" [ngTemplateOutletContext]="{ $implicit: project }" />
+                                }
+                                <p>{{ project.about }}</p>
+                            </li>
+                        }
+                    </ul>
                 }
                 @case ('patches') {
                     <ul class="patches">
@@ -125,3 +119,38 @@
         <svg viewBox="0 0 40 46" aria-hidden="true"><path d="M20 3 C 26 14 14 24 20 40 M10 30 L 20 41 L 31 31" /></svg>
     </p>
 </dialog>
+
+<ng-template #work let-project>
+    <svg viewBox="0 0 360 190" aria-hidden="true">
+        @if (project.art === 'satellite') {
+            <g transform="rotate(-9 180 95)">
+                <path d="M118 95 H 242" stroke="#b9aa8d" stroke-width="7" />
+                <g fill="#1d56ad" stroke="#9fd4ff" stroke-width="3">
+                    <path d="M8 58 H 118 V 132 H 8 Z M242 58 H 352 V 132 H 242 Z" />
+                    <path fill="none" stroke-width="1.6" d="M36 58 V 132 M63 58 V 132 M90 58 V 132 M8 95 H 118 M270 58 V 132 M297 58 V 132 M324 58 V 132 M242 95 H 352" />
+                </g>
+                <path fill="#f6c56b" d="M146 54 H 214 V 136 H 146 Z" />
+                <path fill="#c98f35" d="M192 54 H 214 V 136 H 192 Z" />
+                <path fill="#10243a" d="M157 68 H 184 V 88 H 157 Z" />
+                <path fill="none" stroke="#9ff3e4" stroke-width="2.6" stroke-linecap="round" d="M162 74 L 167 78 L 162 82 M 171 82 H 178" />
+                <path fill="#f4efe6" d="M152 54 Q 180 24 208 54 Z" />
+                <path stroke="#f4efe6" stroke-width="3.4" stroke-linecap="round" d="M180 40 V 16" />
+                <circle cx="180" cy="13" r="5" fill="#e2483d" />
+            </g>
+        } @else {
+            <!-- Two towers and their bridge among the trees, with the heat above them. -->
+            <circle cx="262" cy="52" r="34" fill="#ff7a2f" />
+            <ellipse cx="180" cy="160" rx="150" ry="22" fill="#0d5546" />
+            <path fill="#94587c" d="M76 92 H 112 V 160 H 76 Z M246 104 H 288 V 160 H 246 Z" />
+            <path fill="#f4efe6" d="M138 160 V 62 L 144 48 L 150 40 V 14 L 153 14 V 40 L 160 48 L 166 62 V 160 Z M194 160 V 62 L 200 48 L 206 40 V 14 L 209 14 V 40 L 216 48 L 222 62 V 160 Z" />
+            <path fill="#c9bfae" d="M138 160 V 62 L 144 48 L 148 43 V 160 Z M194 160 V 62 L 200 48 L 204 43 V 160 Z M166 96 H 194 V 104 H 166 Z" />
+            <path fill="none" stroke="#1d56ad" stroke-width="3" d="M150 72 H 162 M150 86 H 162 M150 112 H 162 M150 126 H 162 M206 72 H 218 M206 86 H 218 M206 112 H 218 M206 126 H 218" />
+            <g fill="#69b956">
+                <circle cx="60" cy="140" r="18" /><circle cx="120" cy="146" r="16" /><circle cx="180" cy="148" r="15" /><circle cx="240" cy="146" r="16" /><circle cx="302" cy="140" r="19" />
+            </g>
+            <path stroke="#0d5546" stroke-width="4" stroke-linecap="round" d="M60 144 V 164 M120 148 V 166 M180 150 V 168 M240 148 V 166 M302 144 V 164" />
+            <path fill="none" stroke="#9ff3e4" stroke-width="5" stroke-linecap="round" d="M22 74 C 44 60 58 88 82 72 M30 54 C 48 42 60 64 78 52" />
+        }
+    </svg>
+    <h3>{{ project.name }}@if (project.url) {&nbsp;<svg class="out" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 9 9 3M4.500 3H9V7.500" /></svg>}</h3>
+</ng-template>

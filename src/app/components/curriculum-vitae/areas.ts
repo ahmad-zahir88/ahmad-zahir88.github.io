@@ -17,10 +17,17 @@ export interface Certificate {
     patch: PatchDesign;
 }
 
+export interface Project {
+    name: string;
+    about: string;
+    art: 'satellite' | 'city';
+    url?: string;
+}
+
 // One side of a planet. Sliding the planet round moves on to the next.
 export type Face =
     | { name: string; kind: 'roles'; roles: Role[] }
-    | { name: string; kind: 'projects'; projects: { name: string; about: string }[] }
+    | { name: string; kind: 'projects'; projects: Project[] }
     | { name: string; kind: 'stack'; tools: string[] }
     | { name: string; kind: 'patches'; certificates: Certificate[] };
 
@@ -113,10 +120,16 @@ export const AREAS: Area[] = [
             {
                 name: 'Projects',
                 kind: 'projects',
-                projects: [{
-                    name: 'This Website',
-                    about: 'Animated portfolio built with Angular, TypeScript and SCSS, deployed to GitHub Pages with GitHub Actions.'
-                }]
+                projects: [
+                    {
+                        name: 'Cool Cities: Southeast Asia', art: 'city', url: 'https://coolcities-sea.com/',
+                        about: 'Website for a project that helps Southeast Asian cities cool down, built with Angular.'
+                    },
+                    {
+                        name: 'This Website', art: 'satellite',
+                        about: 'Animated portfolio built with Angular, TypeScript and SCSS, deployed to GitHub Pages with GitHub Actions.'
+                    }
+                ]
             },
             {
                 name: 'Stack',

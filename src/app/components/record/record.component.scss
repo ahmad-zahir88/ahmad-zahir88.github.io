@@ -1,0 +1,159 @@
+:host{
+    --disc: min(30rem, 34vw, 58svh);
+    position: relative;
+    display: grid;
+    align-items: center;
+    max-width: 72rem;
+    margin: 0 auto;
+    padding: 12svh 6vw 16svh;
+}
+
+h2, h3{
+    margin: 0;
+    font-family: 'Bricolage Grotesque', 'Inter', system-ui, sans-serif;
+    letter-spacing: -0.025em;
+}
+
+h2{
+    margin-bottom: 7svh;
+    font-size: clamp(2.5rem, 4.6vw, 4.25rem);
+    font-weight: 800;
+    line-height: 1;
+    text-align: center;
+}
+
+.sleeve, ul{
+    grid-area: 2 / 1;
+}
+
+.sleeve{
+    position: relative;
+    justify-self: center;
+    width: var(--disc);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    box-shadow: 0 0 6rem 0.5rem rgb(240 189 79 / 0.22);
+}
+
+.disc{
+    border-radius: 50%;
+    cursor: pointer;
+
+    svg{
+        display: block;
+        width: 100%;
+    }
+}
+
+.lettering{
+    fill: #7a4810;
+    font: 700 13.5px 'Bricolage Grotesque', 'Inter', system-ui, sans-serif;
+    letter-spacing: 0.055em;
+}
+
+// The light stays where it is while the record turns under it.
+.sheen{
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(from 20deg, transparent, rgb(255 250 225 / 0.55) 8%, transparent 17%, transparent 48%, rgb(255 250 225 / 0.32) 57%, transparent 67%);
+    mask-image: radial-gradient(closest-side, transparent 37%, #000 37.5%);
+    pointer-events: none;
+}
+
+// Three on either side of the record.
+ul{
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3.2rem calc(var(--disc) + 5rem);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    // The record lies between, and can be reached.
+    pointer-events: none;
+}
+
+li{
+    position: relative;
+    z-index: 0;
+    pointer-events: auto;
+
+    // Stars this close to the lettering read as punctuation; blur them away.
+    &::before{
+        content: '';
+        position: absolute;
+        z-index: -1;
+        inset: -1rem -1.5rem;
+        backdrop-filter: blur(10px);
+        mask-image: radial-gradient(closest-side, #000 82%, transparent);
+    }
+
+    &:nth-child(odd){
+        text-align: right;
+    }
+}
+
+p{
+    margin: 0;
+}
+
+.hello{
+    color: #ffd98a;
+    font-family: 'Bricolage Grotesque', 'Inter', system-ui, sans-serif;
+    font-size: clamp(1.75rem, 2.9vw, 2.6rem);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+
+    &[lang='ar']{
+        letter-spacing: 0;
+        text-align: left;
+    }
+}
+
+h3{
+    margin-top: 0.3rem;
+    font-size: clamp(1.1rem, 1.4vw, 1.3rem);
+    font-weight: 700;
+}
+
+.level{
+    color: #f1ead9;
+    font-size: clamp(1rem, 1.15vw, 1.1rem);
+    line-height: 1.45;
+}
+
+// The rocket keeps to the edge, clear of the words.
+.mark{
+    position: absolute;
+    width: 0;
+    height: 0;
+}
+
+#mark-in{ left: calc(50% + 46vw); top: 30%; }
+#mark-out{ left: calc(50% + 45vw); top: 74%; }
+
+@media (max-width: 800px){
+    :host{
+        --disc: min(17rem, 62vw, 40svh);
+        padding-block: 10svh 14svh;
+    }
+
+    h2{
+        margin-bottom: 4svh;
+    }
+
+    ul{
+        grid-area: 3 / 1;
+        gap: 1.75rem 1.5rem;
+        margin-top: 5svh;
+    }
+
+    li:nth-child(n){
+        text-align: center;
+    }
+
+    .hello[lang='ar']{
+        text-align: center;
+    }
+}
