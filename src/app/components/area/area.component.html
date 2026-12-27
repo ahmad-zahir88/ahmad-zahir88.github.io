@@ -1,27 +1,12 @@
 <div class="globe" data-flight="orbit" [attr.data-orbit]="area().orbit">
     <app-planet [look]="area().look" (tapped)="land()" />
+    <h2>
+        <button type="button" class="title" [attr.data-glow]="area().name" (click)="land()">{{ area().name }}<span class="unseen">, land on this planet</span></button>
+    </h2>
 </div>
 
-<div class="copy">
-    <h2 [id]="area().id">{{ area().name }}</h2>
-    <ul class="now">
-        @for (role of area().now; track role.title) {
-            <li>
-                <span class="title">{{ role.title }}</span>
-                <span>{{ role.org }}</span>
-                <span class="when">{{ role.when }}</span>
-            </li>
-        }
-    </ul>
-    <button type="button" class="action" (click)="land()">Land here</button>
-    <ul class="shortcuts" [attr.aria-label]="'Land on a side of ' + area().name">
-        @for (face of area().faces; track face.name) {
-            <li><button type="button" (click)="land($index)">{{ face.name }}</button></li>
-        }
-    </ul>
-</div>
-
-<dialog #ground [attr.aria-labelledby]="area().id + '-ground'" (cancel)="$event.preventDefault(); launch()" (close)="closed()">
+<dialog #ground [class]="side()" [attr.aria-labelledby]="area().id + '-ground'"
+        (cancel)="$event.preventDefault(); launch()" (close)="closed()" (keydown)="onKey($event)">
     <div class="space"></div>
     <div class="horizon"></div>
     <div class="lander" aria-hidden="true">
@@ -33,93 +18,98 @@
         <app-rocket />
     </div>
 
-    <header class="bar">
-        <h2 [id]="area().id + '-ground'">{{ area().name }}</h2>
-        <div class="tabs" role="tablist" [attr.aria-label]="'Sides of ' + area().name" (keydown)="onKey($event)">
-            @for (face of area().faces; track face.name) {
-                <button type="button" role="tab"
-                        [id]="area().id + '-tab-' + $index"
-                        [attr.aria-controls]="area().id + '-face-' + $index"
-                        [attr.aria-selected]="current() === $index"
-                        [tabIndex]="current() === $index ? 0 : -1"
-                        (click)="turnTo($index)">{{ face.name }}</button>
-            }
-        </div>
-    </header>
+    <h2 class="name" [id]="area().id + '-ground'">{{ area().name }}</h2>
 
+    <!-- Laid out flat in CSS, then wrapped round the planet: each `spot` is placed
+         by its distance from the middle of its face. See AreaComponent.wrap. -->
     @for (face of area().faces; track face.name) {
-        <div class="wheel">
-            <div class="face" role="tabpanel" tabindex="0"
-                 [id]="area().id + '-face-' + $index"
-                 [attr.aria-labelledby]="area().id + '-tab-' + $index"
-                 [inert]="current() !== $index">
-                @switch (face.kind) {
-                    @case ('roles') {
-                        <ul class="roles" [class.lone]="face.roles.length === 1">
-                            @for (role of face.roles; track role.title) {
-                                <li>
-                                    <h3>{{ role.title }}</h3>
-                                    <p>@if (role.org) {{{ role.org }}<br>}<span class="when">{{ role.when }}</span></p>
-                                    @if (role.points) {
-                                        <ul>
-                                            @for (point of role.points; track point) {
-                                                <li>{{ point }}</li>
-                                            }
-                                        </ul>
-                                    }
-                                </li>
-                            }
-                        </ul>
-                    }
-                    @case ('projects') {
-                        @for (project of face.projects; track project.name) {
-                            <div class="project">
-                                <svg viewBox="0 0 360 190" aria-hidden="true">
-                                    <g transform="rotate(-9 180 95)">
-                                        <path d="M118 95 H 242" stroke="#b9aa8d" stroke-width="7" />
-                                        <g fill="#1d56ad" stroke="#9fd4ff" stroke-width="3">
-                                            <path d="M8 58 H 118 V 132 H 8 Z M242 58 H 352 V 132 H 242 Z" />
-                                            <path fill="none" stroke-width="1.6" d="M36 58 V 132 M63 58 V 132 M90 58 V 132 M8 95 H 118 M270 58 V 132 M297 58 V 132 M324 58 V 132 M242 95 H 352" />
-                                        </g>
-                                        <path fill="#f6c56b" d="M146 54 H 214 V 136 H 146 Z" />
-                                        <path fill="#c98f35" d="M192 54 H 214 V 136 H 192 Z" />
-                                        <path fill="#10243a" d="M157 68 H 184 V 88 H 157 Z" />
-                                        <path fill="none" stroke="#9ff3e4" stroke-width="2.6" stroke-linecap="round" d="M162 74 L 167 78 L 162 82 M 171 82 H 178" />
-                                        <path fill="#f4efe6" d="M152 54 Q 180 24 208 54 Z" />
-                                        <path stroke="#f4efe6" stroke-width="3.4" stroke-linecap="round" d="M180 40 V 16" />
-                                        <circle cx="180" cy="13" r="5" fill="#e2483d" />
-                                    </g>
-                                </svg>
-                                <div>
-                                    <h3>{{ project.name }}</h3>
-                                    <p>{{ project.about }}</p>
-                                </div>
-                            </div>
+        <div class="face" role="tabpanel" tabindex="0"
+             [id]="area().id + '-face-' + $index"
+             [attr.aria-labelledby]="area().id + '-tab-' + $index"
+             [inert]="current() !== $index">
+            @switch (face.kind) {
+                @case ('roles') {
+                    @for (role of face.roles; track role.title) {
+                        <h3 class="spot">{{ role.title }}</h3>
+                        <p class="spot">@if (role.org) {{{ role.org }}<br>}<span class="when">{{ role.when }}</span></p>
+                        @if (role.points) {
+                            <ul>
+                                @for (point of role.points; track point) {
+                                    <li class="spot">{{ point }}</li>
+                                }
+                            </ul>
                         }
                     }
-                    @case ('stack') {
-                        <dl class="stack">
-                            @for (shelf of face.shelves; track shelf.use) {
-                                <dt>{{ shelf.use }}</dt>
-                                <dd>{{ shelf.tools.join(', ') }}</dd>
-                            }
-                        </dl>
-                    }
-                    @case ('patches') {
-                        <ul class="patches">
-                            @for (certificate of face.certificates; track certificate.name) {
-                                <li>
-                                    <app-patch [design]="certificate.patch" />
-                                    <h3>{{ certificate.name }}</h3>
-                                    <p class="when">{{ certificate.when }}</p>
-                                </li>
-                            }
-                        </ul>
+                }
+                @case ('stack') {
+                    <ul class="stack">
+                        @for (tool of face.tools; track tool) {
+                            <li class="spot">{{ tool }}</li>
+                        }
+                    </ul>
+                }
+                @case ('projects') {
+                    @for (project of face.projects; track project.name) {
+                        <svg class="spot satellite" viewBox="0 0 360 190" aria-hidden="true">
+                            <g transform="rotate(-9 180 95)">
+                                <path d="M118 95 H 242" stroke="#b9aa8d" stroke-width="7" />
+                                <g fill="#1d56ad" stroke="#9fd4ff" stroke-width="3">
+                                    <path d="M8 58 H 118 V 132 H 8 Z M242 58 H 352 V 132 H 242 Z" />
+                                    <path fill="none" stroke-width="1.6" d="M36 58 V 132 M63 58 V 132 M90 58 V 132 M8 95 H 118 M270 58 V 132 M297 58 V 132 M324 58 V 132 M242 95 H 352" />
+                                </g>
+                                <path fill="#f6c56b" d="M146 54 H 214 V 136 H 146 Z" />
+                                <path fill="#c98f35" d="M192 54 H 214 V 136 H 192 Z" />
+                                <path fill="#10243a" d="M157 68 H 184 V 88 H 157 Z" />
+                                <path fill="none" stroke="#9ff3e4" stroke-width="2.6" stroke-linecap="round" d="M162 74 L 167 78 L 162 82 M 171 82 H 178" />
+                                <path fill="#f4efe6" d="M152 54 Q 180 24 208 54 Z" />
+                                <path stroke="#f4efe6" stroke-width="3.4" stroke-linecap="round" d="M180 40 V 16" />
+                                <circle cx="180" cy="13" r="5" fill="#e2483d" />
+                            </g>
+                        </svg>
+                        <h3 class="spot">{{ project.name }}</h3>
+                        <p class="spot">{{ project.about }}</p>
                     }
                 }
-            </div>
+                @case ('patches') {
+                    <ul class="patches">
+                        @for (certificate of face.certificates; track certificate.name) {
+                            <li class="spot">
+                                <app-patch [design]="certificate.patch" />
+                                <h3>{{ certificate.name }}</h3>
+                                <p class="when">{{ certificate.when }}</p>
+                            </li>
+                        }
+                    </ul>
+                }
+                @case ('reel') {
+                    <div class="spot screen">
+                        @if (face.video; as video) {
+                            <video controls preload="none" playsinline [src]="video.src" [poster]="video.poster ?? ''"></video>
+                        } @else {
+                            <svg viewBox="0 0 160 90" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                                <path stroke="#f6c56b" stroke-width="1.4" d="M10 22 V 12 H 22 M138 12 H 150 V 22 M150 68 V 78 H 138 M22 78 H 10 V 68" />
+                                <path fill="#f4efe6" stroke="#f4efe6" stroke-width="4" d="M73 31 L 93 42 L 73 53 Z" />
+                            </svg>
+                            <p>Video coming soon</p>
+                        }
+                    </div>
+                    <h3 class="spot">{{ face.role.title }}</h3>
+                    <p class="spot">{{ face.role.org }}<br><span class="when">{{ face.role.when }}</span></p>
+                }
+            }
         </div>
     }
 
-    <button type="button" class="action launch" (click)="launch()">Launch rocket</button>
+    <div class="tabs" role="tablist" [attr.aria-label]="'Sides of ' + area().name">
+        @for (face of area().faces; track face.name) {
+            <button type="button" role="tab"
+                    [id]="area().id + '-tab-' + $index"
+                    [attr.aria-controls]="area().id + '-face-' + $index"
+                    [attr.aria-selected]="current() === $index"
+                    [tabIndex]="current() === $index ? 0 : -1"
+                    (click)="turnTo($index)">{{ face.name }}</button>
+        }
+    </div>
+
+    <button type="button" class="launch" data-glow="Launch rocket" (click)="launch()">Launch rocket</button>
 </dialog>

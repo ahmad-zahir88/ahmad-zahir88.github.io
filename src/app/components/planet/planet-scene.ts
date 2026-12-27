@@ -4,11 +4,14 @@ import {
     SphereGeometry, TubeGeometry, Vector3, WebGLRenderer
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { TILT, VIEW } from './planet-frame';
+import { DISTANCE, LENS, TILT, VIEW } from './planet-frame';
 import { Frame, PlanetLook } from './planet-look';
 
-// The sun sits up and to the right, as it does over the hills.
-const SUN = new Vector3(0.62, 0.55, 0.56).normalize();
+// From space the sun is up and to the right, as it is over the hills. Landing
+// is at dusk, with day only along the horizon the rocket stands on, so that
+// what is written on the ground glows.
+const DAY = new Vector3(0.62, 0.55, 0.56);
+const DUSK = new Vector3(0.9, 0.3, -0.22);
 
 const RING = { inner: 1.3, outer: 1.54 };
 
@@ -49,6 +52,21 @@ const SURFACE = {
             vec3 color = mix(uColors[0], uColors[1], over(-0.145, height));
             color = mix(color, uColors[2], over(0.038, height));
             return mix(color, uColors[3], over(0.178, height));
+        }
+    `,
+    // Contour upon contour, like a stack.
+    terraced: /* glsl */`
+        vec3 surface(vec3 p){
+            float height = fbm(p * 1.3 + 2.7) + 0.2 * fbm(p * 4.2) + uZoom * 0.045 * fbm(p * 16.0);
+            vec3 color = uColors[0];
+            for (int i = 1; i < BANDS; i++) {
+                float edge = -0.2 + 0.095 * float(i);
+                float above = over(edge, height);
+                // The step casts a little shade on the layer below it.
+                color *= 1.0 - 0.38 * (1.0 - above) * smoothstep(edge - 0.034, edge, height);
+                color = mix(color, uColors[i], above);
+            }
+            return color;
         }
     `,
     banded: /* glsl */`
@@ -98,12 +116,14 @@ const RING_STYLE = {
 export class PlanetScene {
     private readonly renderer: WebGLRenderer;
     private readonly scene = new Scene();
-    // A long lens, so the disc stays round and lines up with the flight path.
-    private readonly camera = new PerspectiveCamera(16, 1, 1, 30);
+    private readonly camera = new PerspectiveCamera(LENS, 1, 1, 30);
     private readonly axis = new Group();
     private readonly globe = new Group();
     private readonly zoom = { value: 0 };
-    private readonly ring: Mesh;
+    private readonly sun = DAY.clone().normalize();
+    private readonly wires: MeshBasicMaterial[] = [];
+    private readonly ring?: Mesh;
+    private readonly moons: Mesh[] = [];
     private readonly roll: number;
     private size = { width: 1, height: 1 };
     private readonly packets: { mesh: InstancedMesh; paths: CatmullRomCurve3[] } | null = null;
@@ -111,10 +131,11 @@ export class PlanetScene {
     private time = 0;
     private push = 0;
     private calm = 1;
+    private anchor: number | null = null;
 
     constructor(canvas: HTMLCanvasElement, look: PlanetLook) {
         this.renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
-        this.camera.position.z = VIEW / Math.tan(MathUtils.degToRad(8));
+        this.camera.position.z = DISTANCE;
         this.turnRate = 2 * Math.PI / look.seconds;
 
         this.roll = -MathUtils.degToRad(look.roll);
@@ -131,7 +152,7 @@ export class PlanetScene {
             uniforms: {
                 uColors: { value: colors },
                 uAir: { value: new Color(look.air) },
-                uSun: { value: SUN },
+                uSun: { value: this.sun },
                 uNorth: { value: north },
                 uZoom: this.zoom
             },
@@ -160,7 +181,7 @@ export class PlanetScene {
                     float shaded = (1.0 - uZoom) * step(0.0, reach) * step(${RING.inner.toFixed(2)}, cross) * step(cross, ${RING.outer.toFixed(2)});
 
                     float day = smoothstep(-0.28, 0.75, facing) * (1.0 - 0.55 * shaded);
-                    vec3 night = color * vec3(0.05, 0.05, 0.13);
+                    vec3 night = color * mix(vec3(0.05, 0.05, 0.13), vec3(0.23, 0.23, 0.33), uZoom);
                     color = mix(night, color * 1.12, day);
 
                     float rim = pow(1.0 - max(normal.z, 0.0), 2.6);
@@ -177,7 +198,7 @@ export class PlanetScene {
             transparent: true,
             depthWrite: false,
             blending: AdditiveBlending,
-            uniforms: { uAir: { value: new Color(look.air) }, uSun: { value: SUN } },
+            uniforms: { uAir: { value: new Color(look.air) }, uSun: { value: this.sun } },
             vertexShader: /* glsl */`
                 varying vec3 vWorld;
                 void main(){
@@ -197,8 +218,9 @@ export class PlanetScene {
             `
         })));
 
-        this.ring = this.buildRing(look.ring);
-        this.axis.add(this.ring);
+        if (look.ring) this.axis.add(this.ring = this.buildRing(look.ring));
+        for (const color of look.moons ?? []) this.moons.push(this.buildMoon(color));
+        this.moons.forEach(moon => this.axis.add(moon));
         if (look.surface === 'networked') this.packets = this.wire();
     }
 
@@ -210,20 +232,26 @@ export class PlanetScene {
     }
 
     // Puts the planet anywhere on the canvas at any size, by cutting the canvas
-    // out of the larger picture the planet would fill. `zoom` runs 0 to 1.
-    show({ x, y, r }: Frame, zoom: number): void {
-        const side = 2 * VIEW * r;
-        this.camera.setViewOffset(side, side, side / 2 - x, side / 2 - y, this.size.width, this.size.height);
+    // out of the larger picture the planet would fill. `zoom` runs 0 to 1, from
+    // turning in space to upright ground, with the daylight kept on `side`.
+    show({ x, y, r }: Frame, zoom: number, side: 1 | -1 = 1): void {
+        const whole = 2 * VIEW * r;
+        this.camera.setViewOffset(whole, whole, whole / 2 - x, whole / 2 - y, this.size.width, this.size.height);
         this.zoom.value = zoom;
-        this.ring.visible = zoom < 1;
+        if (this.ring) this.ring.visible = zoom < 1;
+        this.sun.copy(DUSK).setX(DUSK.x * side).lerp(DAY, 1 - zoom).normalize();
+        this.axis.rotation.x = MathUtils.degToRad(TILT) * (1 - zoom);
+        this.axis.rotation.z = this.roll * (1 - zoom);
+        this.wires.forEach(wire => { wire.opacity = wire.userData['opacity'] * (1 - 0.6 * zoom); });
         // Nobody can stand on a planet that is still spinning.
         this.calm = 1 - zoom;
+        if (zoom === 0) this.anchor = null;
     }
 
-    // Turns the whole world in the plane of the screen, in degrees, to bring
-    // another side of it to the top.
-    face(angle: number): void {
-        this.axis.rotation.z = this.roll + MathUtils.degToRad(angle);
+    // Turns the ground by hand, in degrees from where it came to rest.
+    turn(angle: number): void {
+        this.anchor ??= this.globe.rotation.y;
+        this.globe.rotation.y = this.anchor + MathUtils.degToRad(angle);
     }
 
     // A shove from the pointer or the scroll, in radians per second; it dies away.
@@ -235,6 +263,12 @@ export class PlanetScene {
         this.time += seconds;
         this.globe.rotation.y += (this.turnRate + this.push) * this.calm * seconds;
         this.push *= Math.exp(-2.6 * seconds);
+        this.moons.forEach((moon, i) => {
+            const at = this.time * (0.42 - i * 0.045) + i * 2.4;
+            const far = 1.24 + i * 0.085;
+            moon.position.set(Math.cos(at) * far, 0, Math.sin(at) * far);
+            moon.scale.setScalar((0.045 + 0.014 * ((i * 2) % 3)) * this.calm || 1e-4);
+        });
         this.sendPackets();
         this.renderer.render(this.scene, this.camera);
     }
@@ -248,11 +282,32 @@ export class PlanetScene {
         this.renderer.dispose();
     }
 
-    private buildRing({ style, color }: PlanetLook['ring']): Mesh {
+    private buildMoon(color: string): Mesh {
+        return new Mesh(new SphereGeometry(1, 24, 16), new ShaderMaterial({
+            uniforms: { uColor: { value: new Color(color) }, uSun: { value: this.sun } },
+            vertexShader: /* glsl */`
+                varying vec3 vWorld;
+                void main(){
+                    vWorld = normalize(mat3(modelMatrix) * position);
+                    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                }
+            `,
+            fragmentShader: /* glsl */`
+                uniform vec3 uColor, uSun;
+                varying vec3 vWorld;
+                void main(){
+                    gl_FragColor = vec4(uColor * mix(0.12, 1.0, smoothstep(-0.2, 0.6, dot(normalize(vWorld), uSun))), 1.0);
+                    #include <colorspace_fragment>
+                }
+            `
+        }));
+    }
+
+    private buildRing({ style, color }: NonNullable<PlanetLook['ring']>): Mesh {
         const ring = new Mesh(new RingGeometry(RING.inner, RING.outer, 160, 1), new ShaderMaterial({
             side: DoubleSide,
             transparent: true,
-            uniforms: { uColor: { value: new Color(color) }, uSun: { value: SUN }, uZoom: this.zoom },
+            uniforms: { uColor: { value: new Color(color) }, uSun: { value: this.sun }, uZoom: this.zoom },
             vertexShader: /* glsl */`
                 varying vec2 vFlat;
                 varying vec3 vWorld;
@@ -291,15 +346,20 @@ export class PlanetScene {
             new CatmullRomCurve3(Array.from({ length: 6 }, (_, step) =>
                 a.clone().lerp(b, step / 5).setLength(1.012 + 0.035 * Math.sin(Math.PI * step / 5))))));
 
-        const thread = new MeshBasicMaterial({ color: '#9ff3e4', transparent: true, opacity: 0.55 });
+        const wire = (color: string, opacity: number) => {
+            const material = new MeshBasicMaterial({ color, transparent: true, opacity });
+            material.userData['opacity'] = opacity;
+            this.wires.push(material);
+            return material;
+        };
         const tubes: BufferGeometry[] = paths.map(path => new TubeGeometry(path, 12, 0.0045, 5));
-        this.globe.add(new Mesh(mergeGeometries(tubes), thread));
+        this.globe.add(new Mesh(mergeGeometries(tubes), wire('#9ff3e4', 0.55)));
         tubes.forEach(tube => tube.dispose());
 
-        const lamps = new InstancedMesh(new SphereGeometry(0.019, 10, 8), new MeshBasicMaterial({ color: '#d9fff6' }), nodes.length);
+        const lamps = new InstancedMesh(new SphereGeometry(0.019, 10, 8), wire('#d9fff6', 1), nodes.length);
         nodes.forEach((node, i) => lamps.setMatrixAt(i, new Matrix4().setPosition(node)));
 
-        const mesh = new InstancedMesh(new SphereGeometry(0.014, 8, 6), new MeshBasicMaterial({ color: '#ffe066' }), 14);
+        const mesh = new InstancedMesh(new SphereGeometry(0.014, 8, 6), wire('#ffe066', 1), 14);
         mesh.frustumCulled = false;
         this.globe.add(lamps, mesh);
         return { mesh, paths };

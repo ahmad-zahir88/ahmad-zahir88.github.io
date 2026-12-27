@@ -57,6 +57,7 @@ export class PlanetComponent {
     private scene?: PlanetScene;
     private loop = 0;
     private visible = false;
+    private turning = false;
     private away?: HTMLElement;
 
     constructor() {
@@ -67,13 +68,14 @@ export class PlanetComponent {
             const still = window.matchMedia('(prefers-reduced-motion: reduce)');
             const near = new IntersectionObserver(async ([entry]) => {
                 this.visible = entry.isIntersecting;
+                this.turning = false;
                 cancelAnimationFrame(this.loop);
                 if (!this.visible) return;
                 await this.load();
                 // It may have scrolled away while loading.
                 if (this.quit.signal.aborted || !this.scene || !this.visible) return;
                 if (still.matches) this.scene.render(0);
-                else this.turn();
+                else this.spin();
             }, { rootMargin: '40%' });
             near.observe(this.host);
 
@@ -121,18 +123,22 @@ export class PlanetComponent {
     leave(): void {
         this.away = undefined;
         this.host.append(this.canvas().nativeElement);
-        this.scene?.face(0);
         this.settle();
     }
 
-    show(frame: Frame, zoom: number): void {
-        this.scene?.show(frame, zoom);
-        this.scene?.render(0);
+    show(frame: Frame, zoom: number, side?: 1 | -1): void {
+        this.scene?.show(frame, zoom, side);
+        this.paint();
     }
 
-    face(angle: number): void {
-        this.scene?.face(angle);
-        this.scene?.render(0);
+    turn(angle: number): void {
+        this.scene?.turn(angle);
+        this.paint();
+    }
+
+    // The loop draws every frame anyway; only a still planet needs asking.
+    private paint(): void {
+        if (!this.turning) this.scene?.render(0);
     }
 
     private async load(): Promise<void> {
@@ -156,7 +162,8 @@ export class PlanetComponent {
         this.show({ x: side / 2, y: side / 2, r: side / 2 / VIEW }, 0);
     }
 
-    private turn(): void {
+    private spin(): void {
+        this.turning = true;
         let last = performance.now();
         const step = (now: number) => {
             // The first frame can be stamped slightly before it was asked for.

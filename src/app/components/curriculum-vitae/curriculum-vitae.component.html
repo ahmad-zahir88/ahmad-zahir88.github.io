@@ -1,5 +1,5 @@
 @for (area of areas; track area.id) {
-    <app-area [area]="area" />
+    <app-area [area]="area" [side]="$even ? 'left' : 'right'" />
 }
 
 <section class="education" aria-labelledby="education-heading">

@@ -14,18 +14,19 @@ export interface Certificate {
     patch: PatchDesign;
 }
 
-// One side of a planet. Turning the planet moves on to the next.
+// One side of a planet. Sliding the planet round moves on to the next.
 export type Face =
     | { name: string; kind: 'roles'; roles: Role[] }
     | { name: string; kind: 'projects'; projects: { name: string; about: string }[] }
-    | { name: string; kind: 'stack'; shelves: { use: string; tools: string[] }[] }
-    | { name: string; kind: 'patches'; certificates: Certificate[] };
+    | { name: string; kind: 'stack'; tools: string[] }
+    | { name: string; kind: 'patches'; certificates: Certificate[] }
+    // Without a `video` the screen waits empty. Files go in src/assets.
+    | { name: string; kind: 'reel'; role: Role; video?: { src: string; poster?: string } };
 
 // A planet is an area of life. Add one here and it joins the route.
 export interface Area {
     id: string;
     name: string;
-    now: Role[]; // what shows beside the planet, before landing
     faces: Face[];
     look: PlanetLook;
     orbit: string; // see FlightComponent: from, to, roll, pace
@@ -35,47 +36,19 @@ const FIRM = 'Government-accredited Tech Firm';
 
 export const AREAS: Area[] = [
     {
-        id: 'work',
-        name: 'Software & Security',
-        now: [
-            { title: 'Information Security Lead', org: FIRM, when: 'Oct 2025 - Present' },
-            { title: 'Software Engineer', org: FIRM, when: 'Jun 2022 - Present' }
-        ],
+        id: 'security',
+        name: 'Cyber Security',
         faces: [
             {
                 name: 'Experience',
                 kind: 'roles',
-                roles: [
-                    {
-                        title: 'Information Security Lead', org: FIRM, when: 'Oct 2025 - Present',
-                        points: [
-                            'Led ISO 27001 implementation to certification (Apr 2026)',
-                            'Secure code review, penetration testing, AWS hardening'
-                        ]
-                    },
-                    { title: 'Software Engineer', org: FIRM, when: 'Jun 2022 - Present' },
-                    { title: 'Participant & FWD (Host: BMCA)', org: 'ANU TechLauncher', when: 'Feb 2021 - Nov 2021' },
-                    { title: 'Freelance Web Developer', org: '', when: '2019 - 2020' }
-                ]
-            },
-            {
-                name: 'Projects',
-                kind: 'projects',
-                projects: [{
-                    name: 'This Website',
-                    about: 'Animated portfolio built with Angular, TypeScript and SCSS, deployed to GitHub Pages with GitHub Actions.'
+                roles: [{
+                    title: 'Information Security Lead', org: FIRM, when: 'Oct 2025 - Present',
+                    points: [
+                        'Led ISO 27001 implementation to certification (Apr 2026)',
+                        'Secure code review, penetration testing, AWS hardening'
+                    ]
                 }]
-            },
-            {
-                name: 'Stack',
-                kind: 'stack',
-                shelves: [
-                    { use: 'Build', tools: ['PHP', 'Laravel', 'Python', 'Angular', 'TypeScript', 'JavaScript', 'MySQL', 'Java', 'Node.js'] },
-                    { use: 'Review', tools: ['Semgrep', 'Psalm'] },
-                    { use: 'Test', tools: ['Burp Suite', 'Nmap', 'Metasploit', 'Prowler'] },
-                    { use: 'Harden', tools: ['AWS EC2', 'ALB', 'WAF'] },
-                    { use: 'Monitor', tools: ['Wazuh SIEM'] }
-                ]
             },
             {
                 name: 'Certifications',
@@ -98,6 +71,11 @@ export const AREAS: Area[] = [
                         patch: { above: 'CYBERSECURITY', below: 'ISC2 CC', motif: 'padlock', field: '#b8352f', edge: '#ffe066', thread: '#fff3d6' }
                     }
                 ]
+            },
+            {
+                name: 'Tools',
+                kind: 'stack',
+                tools: ['Burp Suite', 'Nmap', 'Metasploit', 'Prowler', 'Semgrep', 'Psalm']
             }
         ],
         look: {
@@ -111,29 +89,66 @@ export const AREAS: Area[] = [
         orbit: '130,-270,-16,1.75'
     },
     {
+        id: 'software',
+        name: 'Software',
+        faces: [
+            {
+                name: 'Stack',
+                kind: 'stack',
+                tools: ['Angular', 'Angular Material', 'PHP', 'Laravel', 'Python']
+            },
+            {
+                name: 'Experience',
+                kind: 'roles',
+                roles: [
+                    { title: 'Software Engineer', org: FIRM, when: 'Jun 2022 - Present' },
+                    { title: 'Participant & FWD (Host: BMCA)', org: 'ANU TechLauncher', when: 'Feb 2021 - Nov 2021' },
+                    { title: 'Freelance Web Developer', org: '', when: '2019 - 2020' }
+                ]
+            },
+            {
+                name: 'Projects',
+                kind: 'projects',
+                projects: [{
+                    name: 'This Website',
+                    about: 'Animated portfolio built with Angular, TypeScript and SCSS, deployed to GitHub Pages with GitHub Actions.'
+                }]
+            }
+        ],
+        look: {
+            surface: 'terraced',
+            colors: ['#0d5546', '#14794f', '#2f9b55', '#69b956', '#a9d160', '#e2e88e'],
+            air: '#8fe3a8',
+            roll: 14,
+            seconds: 50,
+            // One for each tool in the stack.
+            moons: ['#e2483d', '#ff7a2f', '#9fd4ff', '#f6c56b', '#f4efe6']
+        },
+        orbit: '235,490,14,1'
+    },
+    {
         id: 'videography',
         name: 'Videography',
-        now: [{ title: 'Director of Photography', org: 'Renata Films', when: 'Jun 2019' }],
         faces: [
             {
                 name: 'Renata Films',
-                kind: 'roles',
-                roles: [{ title: 'Director of Photography', org: 'Renata Films', when: 'Jun 2019' }]
+                kind: 'reel',
+                role: { title: 'Director of Photography', org: 'Renata Films', when: 'Jun 2019' }
             },
             {
                 name: 'Salam UI',
-                kind: 'roles',
-                roles: [{ title: 'Vice Head of Video Production Team', org: 'Salam UI', when: 'Jan 2020 - Dec 2020' }]
+                kind: 'reel',
+                role: { title: 'Vice Head of Video Production Team', org: 'Salam UI', when: 'Jan 2020 - Dec 2020' }
             }
         ],
         look: {
             surface: 'banded',
             colors: ['#f2b07c', '#de6b4a', '#b8352f', '#f6d3a4', '#5b1524', '#d9573f', '#8f1f2b', '#e58a5c'],
             air: '#ff9a76',
-            roll: 14,
+            roll: -12,
             seconds: 56,
             ring: { style: 'film', color: '#f6c56b' }
         },
-        orbit: '235,490,14,1'
+        orbit: '40,465,-12,1'
     }
 ];
